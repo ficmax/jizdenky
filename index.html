@@ -171,7 +171,7 @@ nav button{position:relative}
 
   <!-- Tickets -->
   <section id="v-tickets" class="hidden"><div class="cols"><div>
-    <div class="h2row"><h2>Moje jízdenky</h2><button class="ghost small" id="refreshTop"><span aria-hidden="true">↻</span> Aktualizovat stav</button></div>
+    <div class="h2row"><h2>Moje jízdenky</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="primary small" id="checkNow">Zkontrolovat nákup teď</button><button class="ghost small" id="refreshTop"><span aria-hidden="true">↻</span> Aktualizovat stav</button></div></div>
     <div id="tickets"></div>
     </div><div>
     <h2>Ještě nekoupeno</h2>
@@ -685,13 +685,18 @@ $("refreshTop").onclick = async () => { $("refreshTop").disabled = true;
   try { const r = await command("refresh", "Aktualizuji stav jízdenek"); toast(esc(r.text), r.ok ? "good" : "bad"); }
   catch (err) { toast(esc(err.message), "bad"); } finally { $("refreshTop").disabled = false; } };
 $("refresh").onclick = async () => { const r = await command("refresh", "Obnovuji"); toast(esc(r.text), r.ok ? "good" : "bad"); };
-$("runNow").onclick = async () => {
-  if (!(await confirmSheet("Spustit denní nákup?", "Proběhne hned podle nastavení (v režimu Test nic nekoupí). Výsledek přijde do notifikace.", "Spustit"))) return;
-  try { await fetch(`https://api.github.com/repos/${cfg.repo}/actions/workflows/bot.yml/dispatches`, {method: "POST",
-      headers: {"Authorization": `Bearer ${cfg.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
-      body: JSON.stringify({ref: "main", inputs: {mode: "run-daily-now"}})}).then(r => { if (!r.ok) throw new Error(r.status === 403 ? "Token needs Actions: read and write for this." : `GitHub ${r.status}`); });
-    toast("Spuštěno. Za chvíli obnovte.", "good"); } catch (err) { toast(esc(err.message), "bad"); }
-};
+async function checkNow() {
+  const live = (state.settings.auto_buy || "dry-run").toLowerCase() === "on";
+  if (!(await confirmSheet("Zkontrolovat automatický nákup teď?", live
+      ? "Bot hned projde všechny pátky a neděle a koupí, co chybí (režim Zapnuto, platí se z kreditu). Také zkusí lepší časy a sedadla."
+      : "Bot hned projde všechny pátky a neděle. Je v režimu Test, takže jen ukáže, co by koupil.", "Zkontrolovat"))) return;
+  $("checkNow").disabled = $("runNow").disabled = true;
+  try { const r = await command("run", "Kontroluji automatický nákup"); toast(esc(r.text), r.ok ? "good" : "bad", 12000); }
+  catch (err) { toast(esc(err.message), "bad"); }
+  finally { $("checkNow").disabled = $("runNow").disabled = false; }
+}
+$("checkNow").onclick = checkNow;
+$("runNow").onclick = checkNow;
 $("saveSettings").onclick = async () => {
   const vals = collectSettings();
   if (vals.auto_buy === "on" && (state.settings.auto_buy || "") !== "on" &&
