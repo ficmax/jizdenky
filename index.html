@@ -50,6 +50,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .missing .t{font-weight:600}.missing .s{font-size:13px;color:var(--mute)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:3px}
+.sidepick{display:grid;gap:4px;margin:6px 0 8px}.sidepick span{font-size:13px;color:var(--mute)}
 .seg button{flex:1;background:transparent;min-height:40px;padding:6px}
 .seg button[aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
@@ -281,24 +282,19 @@ nav button{position:relative}
     <h2>Neděle: Jihlava → Praha</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-sunday"> Kupovat</label>
-      <label class="f">Sedadla</label>
-      <div class="seg" id="s-seat_side_from_jihlava"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div>
       <label class="check"><input type="checkbox" id="s-side_seat_from_jihlava"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f">Který spoj</label>
       <div class="seg" id="s-from_jihlava_pick"><button data-v="latest">Nejpozdější</button><button data-v="earliest">Nejdřívější</button></div>
       <label class="f" for="s-min_free_seats_from_jihlava">Spoj vzít jen když má aspoň tolik volných míst (čas=počet)</label>
       <input id="s-min_free_seats_from_jihlava" placeholder="19:35=10">
-      <small class="hint">Např. 19:35=10: když má 19:35 méně než 10 volných míst, koupí se dřívější spoj.</small>
+      <small class="hint">Např. 19:35=10: když má 19:35 méně než 10 volných míst, vezme se jen když je volné oblíbené sedadlo nebo dobré sedadlo v přední půlce. Jinak se koupí dřívější spoj.</small>
       <label class="f" for="s-from_jihlava_window">Jen v čase (např. 15:00-21:00, prázdné = celý den)</label>
       <input id="s-from_jihlava_window" placeholder="15:00-21:00">
     </div>
 
-    </div><div>
     <h2>Pátek: Praha → Jihlava</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-friday"> Kupovat</label>
-      <label class="f">Sedadla</label>
-      <div class="seg" id="s-seat_side_from_praha"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div>
       <label class="check"><input type="checkbox" id="s-side_seat_from_praha"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f" for="s-side_release_minutes">Sedadlo vedle zrušit nejpozději minut před odjezdem (min. 25; kontrola běží každých 20 min, takže se zruší o 0–25 min dřív)</label>
       <input id="s-side_release_minutes" inputmode="numeric" placeholder="30">
@@ -307,14 +303,20 @@ nav button{position:relative}
       <div class="actions"><select id="addTime" style="flex:1"></select><button class="ghost small" id="addTimeBtn">Přidat</button></div>
     </div>
 
+    </div><div>
     <h2>Typy autobusů a sedadla</h2>
     <div class="panel">
-      <small class="hint" style="margin:0 0 6px">When several buses leave at the same time, the higher one wins. Seats: numbers in order of preference.</small>
-      <label class="f">Seznam sedadel</label>
+      <label class="f">Který seznam sedadel použít</label>
+      <div class="sidepick"><span>Neděle: Jihlava → Praha</span><div class="seg" id="s-seat_side_from_jihlava"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div></div>
+      <div class="sidepick"><span>Pátek: Praha → Jihlava</span><div class="seg" id="s-seat_side_from_praha"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div></div>
+      <small class="hint">Tap a list to choose it, then Uložit nastavení.</small>
+      <label class="f">Upravit seznam</label>
       <div class="seg" id="seatdir"><button data-v="left" aria-pressed="true">Levá strana</button><button data-v="both" aria-pressed="false">Obě strany</button></div>
+      <small class="hint" style="margin:4px 0 0">When several buses leave at the same time, the higher one wins. Seats: numbers in order of preference.</small>
       <ul class="order" id="buses" style="margin-top:8px"></ul>
       <label class="f" for="seat-any">Ostatní autobusy (*)</label>
       <input id="seat-any" placeholder="5,6,3,4" inputmode="numeric">
+      <label class="check"><input type="checkbox" id="s-seat_zone"> Nikdy zadní půlku, ve dvoupatrovém nikdy dolní patro, v jednopatrovém ne sedadla 1 a 2</label>
       <label class="check"><input type="checkbox" id="s-seat_fallback"> Když není volné oblíbené sedadlo, vzít co nejbližší</label>
       <label class="check"><input type="checkbox" id="s-seat_swap"> Později vyměnit za oblíbené sedadlo (koupí nové, zruší horší)</label>
     </div>
@@ -624,6 +626,7 @@ function renderSettings() {
   $("s-friday").checked = (st.friday || "on") !== "off";
   $("s-seat_fallback").checked = !["no", "off", "false"].includes((st.seat_fallback || "yes").toLowerCase());
   $("s-seat_swap").checked = !["no", "off", "false"].includes((st.seat_swap || "on").toLowerCase());
+  $("s-seat_zone").checked = !["no", "off", "false"].includes((st.seat_zone || "on").toLowerCase());
   times = (st.from_praha_times || "").split(/[,;\s]+/).filter(Boolean);
   buses = (st.bus_types || "").split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
   for (const b of KNOWN_BUSES) if (!buses.includes(b)) buses.push(b);
@@ -664,6 +667,7 @@ function collectSettings() {
     seats_left: seatStr(seatsBy.left), seats_both: seatStr(seatsBy.both),
     seat_side_from_jihlava: pressed("seat_side_from_jihlava"), seat_side_from_praha: pressed("seat_side_from_praha"),
     seat_swap: $("s-seat_swap").checked ? "on" : "off",
+    seat_zone: $("s-seat_zone").checked ? "on" : "off",
     seat_fallback: $("s-seat_fallback").checked ? "yes" : "no",
   };
 }
