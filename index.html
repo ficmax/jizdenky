@@ -588,7 +588,8 @@ function drawSkips() {
     : `<span class="empty">Žádné.</span>`;
 }
 async function saveSkips(msg) {
-  const body = setSetting(state.settingsBody, "skip_dates", skips.join(", "));
+  const fresh = await gh(`/issues/${state.settingsIssue}`);
+  const body = setSetting(fresh.body || state.settingsBody, "skip_dates", skips.join(", "));
   await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
   state.settingsBody = body; state.settings = parseSettings(body); renderAll(); toast(msg, "good");
 }
@@ -858,9 +859,13 @@ $("saveSettings").onclick = async () => {
   const vals = collectSettings();
   if (vals.auto_buy === "on" && (state.settings.auto_buy || "") !== "on" &&
       !(await confirmSheet("Zapnout automatický nákup?", "Bot bude každý den sám kupovat jízdenky z kreditu.", "Zapnout"))) return;
-  let body = state.settingsBody;
-  for (const [k, v] of Object.entries(vals)) body = setSetting(body, k, v);
-  try { await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
+  try {
+    // Start from the newest settings (the bot or another device may have changed them) and
+    // write only what was changed here, so nothing else gets overwritten.
+    const fresh = await gh(`/issues/${state.settingsIssue}`);
+    let body = fresh.body || state.settingsBody;
+    for (const [k, v] of Object.entries(vals)) if (String(v ?? "") !== String(state.settings[k] ?? "")) body = setSetting(body, k, v);
+    await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
     state.settingsBody = body; state.settings = parseSettings(body); renderAll(); toast("Uloženo.", "good"); }
   catch (err) { toast(esc(err.message), "bad"); }
 };
