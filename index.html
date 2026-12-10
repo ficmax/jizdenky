@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jízdenky</title>
+<meta name="theme-color" content="#14322b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jízdenky">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+/* VOICE: calm, practical, a pocket timetable
+   IDEA: a bus ticket stub - each trip is a perforated card
+   PICTURE: ticket cards with big times; the plan list as a departure board
+   COLOUR and TYPE: deep pine #14322b, paper #f4f1ea, signal tomato #e4572e; system UI type
+   LAYOUT: single column, bottom tab bar, sticky header with credit */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f1ea,#0f1513);--card:light-dark(#fffdf8,#18211e);--ink:light-dark(#16201c,#eef0ec);
+ --mute:light-dark(#5d6a64,#9aa7a1);--line:light-dark(#e3ddd0,#2a3632);--pine:#14322b;--pine2:light-dark(#1f4a3f,#6fc2a6);
+ --hot:#e4572e;--ok:light-dark(#1e7a4f,#5fd39a);--warn:light-dark(#a35a00,#ffb65c)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
+header{position:sticky;top:0;z-index:5;background:var(--pine);color:#f4f1ea;padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+header .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+header h1{margin:0;font-size:22px;letter-spacing:-.01em}
+header .credit{text-align:right;font-size:13px;opacity:.85}
+header .credit b{display:block;font-size:26px;opacity:1;font-variant-numeric:tabular-nums}
+header .mode{display:inline-block;margin-top:6px;font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.14)}
+header .mode.on{background:var(--hot)}
+main{max-width:640px;margin:0 auto;padding:16px}
+h2{font-size:15px;color:var(--mute);font-weight:600;margin:22px 4px 10px}
+.ticket{display:grid;grid-template-columns:84px 1fr;background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.ticket .stub{background:var(--pine);color:#f4f1ea;padding:12px 8px;text-align:center;border-right:2px dashed var(--bg)}
+.stub .dow{font-size:12px;text-transform:uppercase;opacity:.8}.stub .d{font-size:26px;font-weight:700;line-height:1.1}.stub .m{font-size:12px;opacity:.8}
+.ticket .body{padding:12px 14px}
+.trip{font-weight:600}.times{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0}
+.meta{font-size:13px;color:var(--mute)}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:15px;border:0;border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer;background:var(--line);color:var(--ink)}
+button.primary{background:var(--hot);color:#fff;font-weight:600}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.small{min-height:36px;padding:6px 12px;font-size:14px}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pine2);outline-offset:2px}
+.missing{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.missing .t{font-weight:600}.missing .s{font-size:13px;color:var(--mute)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.seg{display:flex;background:var(--line);border-radius:10px;padding:3px;gap:3px}
+.seg button{flex:1;background:transparent;min-height:40px;padding:6px}
+.seg button[aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+label.f{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.dep{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;padding:12px 2px;border-top:1px solid var(--line)}
+.dep:first-child{border-top:0}
+.dep .tm{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.dep .info{font-size:13px;color:var(--mute)}.dep .info b{color:var(--ink)}
+.dep.sold{opacity:.45}
+.pill{display:inline-block;font-size:12px;padding:1px 7px;border-radius:99px;background:var(--line);margin-right:4px}
+.pill.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.order li{display:flex;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.order li:first-child{border-top:0}.order span{flex:1;font-size:14px;overflow-wrap:anywhere}
+.order{list-style:none;margin:0;padding:0}
+.order button{min-height:36px;padding:4px 10px}
+.log li{font-size:14px;margin:4px 0}.log{padding-left:18px;margin:0}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(3,1fr);background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:transparent;border-radius:0;min-height:60px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav button[aria-current=page]{color:var(--pine2);font-weight:700}
+nav svg{width:22px;height:22px}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:12px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);white-space:pre-line}
+.toast.bad{background:#8f1d12;color:#fff}.toast.good{background:var(--pine);color:#fff}
+.modal{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 6px;font-size:20px}.sheet p{margin:0 0 14px;color:var(--mute)}
+.sheet .actions button{flex:1}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes r{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.empty{color:var(--mute);font-size:14px;padding:6px 4px}
+.hidden{display:none!important}
+.check{display:flex;align-items:center;gap:10px;font-size:15px;margin-top:12px}
+.check input{width:22px;height:22px;min-height:0}
+small.hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}
+.cols{display:block}
+/* PC: navigation on the left, content in two columns */
+@media (min-width:900px){
+ body{padding-bottom:0;padding-left:220px}
+ header{padding:22px 32px}
+ header h1{font-size:28px}
+ nav{top:0;bottom:0;right:auto;width:220px;grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;padding-top:96px;border-top:0;border-right:1px solid var(--line)}
+ nav button{flex-direction:row;justify-content:flex-start;gap:12px;padding:0 24px;font-size:15px;min-height:52px}
+ nav button[aria-current=page]{background:color-mix(in srgb,var(--pine2) 12%,transparent)}
+ main{max-width:1180px;padding:24px 32px}
+ .cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+ #v-settings .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .toast{left:auto;right:24px;bottom:24px;width:380px}
+ .modal{align-items:center}.sheet{border-radius:18px}
+ #tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 12px}
+}
+body.nosetup nav{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div><h1>Jízdenky</h1><span class="mode" id="mode">…</span></div>
+    <div class="credit">Kredit<b id="credit">–</b></div>
+  </div>
+</header>
+
+<main>
+  <!-- Setup -->
+  <section id="setup" class="hidden">
+    <h2>Připojení</h2>
+    <div class="panel">
+      <p style="margin-top:0">The app talks to your private repository through GitHub. Paste a fine-grained token with <b>Issues: read and write</b> for that repository only. It stays on this device.</p>
+      <label class="f" for="repo">Repository</label>
+      <input id="repo" value="ficmax/regiojet-buyer" autocapitalize="off" autocomplete="off">
+      <label class="f" for="token">GitHub token</label>
+      <input id="token" type="password" placeholder="github_pat_…" autocapitalize="off" autocomplete="off">
+      <div class="actions"><button class="primary" id="saveSetup">Connect</button></div>
+    </div>
+  </section>
+
+  <!-- Tickets -->
+  <section id="v-tickets" class="hidden"><div class="cols"><div>
+    <h2>Moje jízdenky</h2>
+    <div id="tickets"></div>
+    </div><div>
+    <h2>Ještě nekoupeno</h2>
+    <div id="missing"></div>
+    <h2>Poslední běh</h2>
+    <div class="panel"><ul class="log" id="lastrun"></ul><div class="actions"><button class="ghost small" id="refresh">Obnovit</button><button class="ghost small" id="runNow">Spustit denní nákup teď</button></div></div>
+    <details class="panel" id="pastBox"><summary>Minulé a zrušené</summary><div id="past"></div></details>
+  </div></div></section>
+
+  <!-- Plan -->
+  <section id="v-plan" class="hidden"><div class="cols"><div>
+    <h2>Najít spoj</h2>
+    <div class="panel">
+      <div class="seg" id="dir">
+        <button data-v="jihlava" aria-pressed="true">Jihlava → Praha</button>
+        <button data-v="praha" aria-pressed="false">Praha → Jihlava</button>
+      </div>
+      <label class="f" for="date">Datum</label>
+      <input type="date" id="date">
+      <label class="f">Jízdné</label>
+      <div class="seg" id="fare">
+        <button data-v="student" aria-pressed="true">Student</button>
+        <button data-v="dospělý" aria-pressed="false">Dospělý</button>
+      </div>
+      <label class="check"><input type="checkbox" id="dry"> Jen test (nic nekupovat)</label>
+      <div class="actions"><button class="primary" id="search" style="flex:1">Zobrazit spoje</button></div>
+    </div>
+    </div><div><h2>Spoje</h2>
+    <div class="panel hidden" id="results"></div>
+    <p class="empty" id="resultsHint">Vyberte datum a směr. Hledání trvá asi minutu.</p>
+  </div></div></section>
+
+  <!-- Settings -->
+  <section id="v-settings" class="hidden"><div class="cols"><div>
+    <h2>Automatický nákup</h2>
+    <div class="panel">
+      <div class="seg" id="s-auto_buy">
+        <button data-v="off">Vypnuto</button><button data-v="dry-run">Test</button><button data-v="on">Zapnuto</button>
+      </div>
+      <small class="hint">Test = plans and reports, buys nothing. Zapnuto = really spends credit.</small>
+      <label class="f" for="s-auto_time">Denně v</label>
+      <select id="s-auto_time"></select>
+      <label class="f" for="s-max_days_ahead">Kolik dní dopředu</label>
+      <input id="s-max_days_ahead" inputmode="numeric">
+      <label class="f" for="s-max_tickets_per_run">Max. jízdenek za běh</label>
+      <input id="s-max_tickets_per_run" inputmode="numeric">
+      <label class="f" for="s-keep_credit_czk">Nechat na kreditu alespoň (Kč)</label>
+      <input id="s-keep_credit_czk" inputmode="numeric">
+      <label class="f" for="s-max_price_czk">Max. cena (Kč, prázdné = bez limitu)</label>
+      <input id="s-max_price_czk" inputmode="numeric">
+      <label class="f">Jízdné</label>
+      <div class="seg" id="s-tariff"><button data-v="Student">Student</button><button data-v="Dospělý">Dospělý</button></div>
+    </div>
+
+    <h2>Neděle: Jihlava → Praha</h2>
+    <div class="panel">
+      <label class="check"><input type="checkbox" id="s-sunday"> Kupovat</label>
+      <label class="f">Který spoj</label>
+      <div class="seg" id="s-from_jihlava_pick"><button data-v="latest">Nejpozdější</button><button data-v="earliest">Nejdřívější</button></div>
+      <label class="f" for="s-from_jihlava_window">Jen v čase (např. 15:00-21:00, prázdné = celý den)</label>
+      <input id="s-from_jihlava_window" placeholder="15:00-21:00">
+    </div>
+
+    </div><div>
+    <h2>Pátek: Praha → Jihlava</h2>
+    <div class="panel">
+      <label class="check"><input type="checkbox" id="s-friday"> Kupovat</label>
+      <label class="f">Časy v pořadí priority</label>
+      <ul class="order" id="times"></ul>
+      <div class="actions"><select id="addTime" style="flex:1"></select><button class="ghost small" id="addTimeBtn">Přidat</button></div>
+    </div>
+
+    <h2>Typy autobusů a sedadla</h2>
+    <div class="panel">
+      <small class="hint" style="margin:0 0 6px">When several buses leave at the same time, the higher one wins. Seats: numbers in order of preference.</small>
+      <ul class="order" id="buses"></ul>
+      <label class="f" for="seat-any">Ostatní autobusy (*)</label>
+      <input id="seat-any" placeholder="5,6,3,4" inputmode="numeric">
+      <label class="check"><input type="checkbox" id="s-seat_fallback"> Když není volné oblíbené sedadlo, vzít jiné</label>
+    </div>
+    <div class="actions" style="margin-bottom:24px"><button class="primary" id="saveSettings" style="flex:1">Uložit nastavení</button></div>
+    <div class="actions"><button class="ghost small" id="logout">Odpojit toto zařízení</button></div>
+  </div></div></section>
+</main>
+
+<nav id="nav" class="hidden">
+  <button data-view="tickets" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 6v12" stroke-dasharray="2 2"/></svg>Jízdenky</button>
+  <button data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Spoje</button>
+  <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Nastavení</button>
+</nav>
+
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="modal" class="modal hidden"><div class="sheet" role="dialog" aria-modal="true"><h3 id="mTitle"></h3><p id="mText"></p><div class="actions"><button class="ghost" id="mNo">Zpět</button><button class="primary" id="mYes">Potvrdit</button></div></div></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DOW = ["Ne","Po","Út","St","Čt","Pá","So"];
+const KNOWN_BUSES = ["bus_eco-59","bus_eco-49","bus_SETRA_prizemi_72+bus_SETRA_patro_72","bus_SETRA_prizemi+bus_SETRA_patro","bus_vertikalni_DB-59","bus_irizar-63-fr"];
+const BUS_NAMES = {"bus_eco-59":"Eco 59","bus_eco-49":"Eco 49","bus_SETRA_prizemi_72+bus_SETRA_patro_72":"Setra patrový 72","bus_SETRA_prizemi+bus_SETRA_patro":"Setra patrový","bus_vertikalni_DB-59":"Patrový DB 59","bus_irizar-63-fr":"Irizar 63"};
+const busName = t => BUS_NAMES[t] || t;
+let cfg = {}; try { cfg = JSON.parse(localStorage.getItem("rjapp") || "{}"); } catch (e) {}
+let state = {settingsIssue: null, ticketsIssue: null, settingsBody: "", settings: {}, ledger: {tickets: []}};
+
+// ---------- GitHub ----------
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${cfg.repo}${path}`, {
+    ...opts, headers: {"Accept": "application/vnd.github+json", "Authorization": `Bearer ${cfg.token}`,
+      "X-GitHub-Api-Version": "2022-11-28", ...(opts.body ? {"Content-Type": "application/json"} : {})}});
+  if (!r.ok) throw new Error(`GitHub ${r.status}${r.status === 401 ? ": token is wrong or expired" : ""}`);
+  return r.status === 204 ? null : r.json();
+}
+const b64 = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+
+function parseSettings(body) {
+  const out = {};
+  for (let line of (body || "").split("\n")) {
+    line = line.replace(/\s+#.*$/, "").trim();
+    const m = line.match(/^([a-z_]+)\s*:\s*(.*)$/);
+    if (m && !line.startsWith("```")) out[m[1]] = m[2].trim();
+  }
+  return out;
+}
+function setSetting(body, key, value) {
+  const re = new RegExp(`^(${key}\\s*:)[ \\t]?([^\\n]*?)([ \\t]+#[^\\n]*)?$`, "m");
+  if (re.test(body)) return body.replace(re, (all, k, v, note) => `${k} ${value}${note ? "   " + note.trim() : ""}`);
+  const close = body.lastIndexOf("```");
+  return close > 0 ? body.slice(0, close) + `${key}: ${value}\n` + body.slice(close) : body + `\n${key}: ${value}\n`;
+}
+
+async function load() {
+  const [si, ti] = await Promise.all([gh("/issues?labels=regiojet-settings&state=open"), gh("/issues?labels=regiojet-tickets&state=open")]);
+  if (!si.length || !ti.length) throw new Error("Bot issues not found. Run the RegioJet bot workflow once.");
+  state.settingsIssue = si[0].number; state.ticketsIssue = ti[0].number;
+  state.settingsBody = si[0].body || ""; state.settings = parseSettings(state.settingsBody);
+  const m = (ti[0].body || "").match(/<!--\s*ledger:([A-Za-z0-9+/=]+)\s*-->/);
+  state.ledger = m ? JSON.parse(b64(m[1])) : {tickets: []};
+  renderAll();
+}
+
+// ---------- commands ----------
+async function command(text, label) {
+  const busy = toast(`<span class="spin"></span>${esc(label)}… (about a minute)`, "", 0);
+  try {
+    const c = await gh(`/issues/${state.ticketsIssue}/comments`, {method: "POST", body: JSON.stringify({body: text})});
+    const since = c.created_at;
+    for (let i = 0; i < 60; i++) {
+      await new Promise(r => setTimeout(r, 5000));
+      const list = await gh(`/issues/${state.ticketsIssue}/comments?since=${encodeURIComponent(since)}&per_page=50`);
+      for (const x of list) {
+        const m = (x.body || "").match(/<!--\s*bot:([A-Za-z0-9+/=]+)\s*-->/);
+        if (!m) continue;
+        const meta = JSON.parse(b64(m[1]));
+        if (meta.reply_to !== c.id) continue;
+        const textOnly = x.body.replace(/<!--[\s\S]*?-->/g, "").replace(/\*\*/g, "").replace(/`/g, "").trim();
+        await load().catch(() => {});
+        return {ok: meta.ok, text: textOnly, data: meta.data};
+      }
+    }
+    return {ok: false, text: "No answer from the bot after 5 minutes. Check the Actions tab on GitHub."};
+  } finally { busy.remove(); }
+}
+function toast(html, kind = "", ms = 6000) {
+  const t = $("toast").cloneNode(); t.id = ""; t.className = `toast ${kind}`; t.innerHTML = html;
+  document.body.appendChild(t);
+  if (ms) setTimeout(() => t.remove(), ms);
+  return t;
+}
+function confirmSheet(title, text, yes = "Potvrdit") {
+  return new Promise(res => {
+    $("mTitle").textContent = title; $("mText").textContent = text; $("mYes").textContent = yes;
+    $("modal").classList.remove("hidden");
+    const done = v => { $("modal").classList.add("hidden"); $("mYes").onclick = $("mNo").onclick = null; res(v); };
+    $("mYes").onclick = () => done(true); $("mNo").onclick = () => done(false);
+  });
+}
+
+// ---------- rendering ----------
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dmy = s => { const d = new Date(s + "T12:00:00"); return {dow: DOW[d.getDay()], d: d.getDate(), m: d.getMonth() + 1}; };
+const isActive = t => !["CANCELLED","CANCELED","STORNO","EXPIRED"].includes(String(t.state).toUpperCase());
+
+function renderAll() {
+  const st = state.settings, L = state.ledger, today = iso(new Date());
+  $("credit").textContent = L.credit != null ? `${Math.round(L.credit)} Kč` : "–";
+  const mode = (st.auto_buy || "dry-run").toLowerCase();
+  $("mode").textContent = mode === "on" ? `Automaticky ${st.auto_time || "12:00"}` : mode === "off" ? "Automat vypnut" : `Test ${st.auto_time || "12:00"}`;
+  $("mode").className = "mode" + (mode === "on" ? " on" : "");
+
+  const tickets = (L.tickets || []).filter(t => isActive(t) && t.date >= today);
+  $("tickets").innerHTML = tickets.length ? tickets.map(t => { const d = dmy(t.date); return `
+    <div class="ticket"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
+    <div class="body"><div class="trip">${esc(t.origin)} → ${esc(t.destination)}</div>
+    <div class="times">${esc(t.departs)} – ${esc(t.arrives)}</div>
+    <div class="meta">${esc(t.seat || "sedadlo ?")} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}</div>
+    <div class="actions"><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
+    : `<div class="empty">Žádné nadcházející jízdenky.</div>`;
+
+  const owned = new Set((L.tickets || []).filter(isActive).map(t => `${t.date}|${t.origin}`));
+  const miss = [];
+  const days = Math.min(+st.max_days_ahead || 35, 35);
+  for (let i = 0; i <= days; i++) {
+    const d = new Date(); d.setDate(d.getDate() + i);
+    if (d.getDay() === 0 && st.sunday !== "off") miss.push([iso(d), "Jihlava", "Praha"]);
+    if (d.getDay() === 5 && st.friday !== "off") miss.push([iso(d), "Praha", "Jihlava"]);
+  }
+  const m2 = miss.filter(([d, o]) => !owned.has(`${d}|${o}`)).slice(0, 10);
+  $("missing").innerHTML = m2.length ? m2.map(([date, o, dst]) => { const d = dmy(date); return `
+    <div class="missing"><div><div class="t">${d.dow} ${d.d}. ${d.m}. · ${o} → ${dst}</div>
+    <div class="s">${o === "Praha" ? "časy " + esc(st.from_praha_times || "") : (st.from_jihlava_pick === "earliest" ? "nejdřívější" : "nejpozdější") + " spoj"}</div></div>
+    <div style="display:flex;gap:6px"><button class="ghost small" data-pick="${date}|${o}">Vybrat</button><button class="primary small" data-buy="${date}|${o}">Koupit</button></div></div>`; }).join("")
+    : `<div class="empty">Vše pokryto.</div>`;
+
+  $("lastrun").innerHTML = (L.notes || []).map(n => `<li>${esc(n)}</li>`).join("") || "<li>Zatím žádný běh.</li>";
+  const past = (L.tickets || []).filter(t => !(isActive(t) && t.date >= today)).sort((a, b) => b.date.localeCompare(a.date));
+  $("past").innerHTML = past.map(t => `<div class="meta" style="padding:6px 0;border-top:1px solid var(--line)">${t.date} · ${esc(t.origin)} → ${esc(t.destination)} ${esc(t.departs)} · ${Math.round(t.price)} Kč · ${esc(String(t.state).toLowerCase())}</div>`).join("") || `<div class="empty">Nic.</div>`;
+  $("pastBox").classList.toggle("hidden", !past.length);
+  renderSettings();
+}
+
+// ---------- settings form ----------
+let times = [], buses = [], seats = {};
+function parseSeats(raw) {
+  const out = {};
+  for (const part of (raw || "").split(/[;\n]/)) {
+    const [k, v] = part.includes("=") ? part.split("=") : ["*", part];
+    if (v && v.trim()) out[k.trim()] = v.trim();
+  }
+  return out;
+}
+function renderSettings() {
+  const st = state.settings;
+  for (const id of ["auto_buy", "tariff", "from_jihlava_pick"]) {
+    const v = (st[id] || {auto_buy: "dry-run", tariff: "Student", from_jihlava_pick: "latest"}[id]);
+    $("s-" + id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v.toLowerCase() === v.toLowerCase())));
+  }
+  $("s-auto_time").innerHTML = Array.from({length: 16}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).map(h => `<option ${h === (st.auto_time || "12:00") ? "selected" : ""}>${h}</option>`).join("");
+  for (const k of ["max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
+  $("s-sunday").checked = (st.sunday || "on") !== "off";
+  $("s-friday").checked = (st.friday || "on") !== "off";
+  $("s-seat_fallback").checked = !["no", "off", "false"].includes((st.seat_fallback || "yes").toLowerCase());
+  times = (st.from_praha_times || "").split(/[,;\s]+/).filter(Boolean);
+  buses = (st.bus_types || "").split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
+  for (const b of KNOWN_BUSES) if (!buses.includes(b)) buses.push(b);
+  seats = parseSeats(st.preferred_seats);
+  $("seat-any").value = seats["*"] || "";
+  drawLists();
+}
+function drawLists() {
+  $("times").innerHTML = times.map((t, i) => `<li><span><b>${i + 1}.</b> ${esc(t)}</span>
+    <button class="ghost" data-tu="${i}" aria-label="Nahoru" ${i ? "" : "disabled"}>↑</button><button class="ghost" data-td="${i}" aria-label="Dolů" ${i < times.length - 1 ? "" : "disabled"}>↓</button><button class="ghost" data-tx="${i}" aria-label="Odebrat">✕</button></li>`).join("") || `<li><span class="empty">Žádné časy</span></li>`;
+  $("addTime").innerHTML = Array.from({length: 18}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).filter(h => !times.includes(h)).map(h => `<option>${h}</option>`).join("");
+  $("buses").innerHTML = buses.map((b, i) => `<li style="flex-wrap:wrap"><span><b>${i + 1}.</b> ${esc(busName(b))}</span>
+    <button class="ghost" data-bu="${i}" aria-label="Nahoru" ${i ? "" : "disabled"}>↑</button><button class="ghost" data-bd="${i}" aria-label="Dolů" ${i < buses.length - 1 ? "" : "disabled"}>↓</button>
+    <input data-seat="${esc(b)}" value="${esc(seats[b] || "")}" placeholder="sedadla, např. 5,6" inputmode="numeric" style="flex-basis:100%;margin-top:6px;min-height:40px"></li>`).join("");
+}
+function collectSettings() {
+  document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
+  seats["*"] = $("seat-any").value.trim();
+  const seatStr = Object.entries(seats).filter(([, v]) => v).map(([k, v]) => `${k}=${v.replace(/\s+/g, "")}`).join("; ");
+  const pressed = id => $("s-" + id).querySelector("[aria-pressed=true]")?.dataset.v || "";
+  return {
+    auto_buy: pressed("auto_buy"), auto_time: $("s-auto_time").value, tariff: pressed("tariff"),
+    from_jihlava_pick: pressed("from_jihlava_pick"), from_jihlava_window: $("s-from_jihlava_window").value.trim(),
+    max_days_ahead: $("s-max_days_ahead").value.trim(), max_tickets_per_run: $("s-max_tickets_per_run").value.trim(),
+    keep_credit_czk: $("s-keep_credit_czk").value.trim(), max_price_czk: $("s-max_price_czk").value.trim(),
+    sunday: $("s-sunday").checked ? "on" : "off", friday: $("s-friday").checked ? "on" : "off",
+    from_praha_times: times.join(", "), bus_types: buses.join(", "), preferred_seats: seatStr,
+    seat_fallback: $("s-seat_fallback").checked ? "yes" : "no",
+  };
+}
+
+// ---------- plan ----------
+function segValue(id) { return $(id).querySelector("[aria-pressed=true]").dataset.v; }
+function renderResults(res, date, origin, tariffWord) {
+  const box = $("results"); box.classList.remove("hidden"); $("resultsHint").classList.add("hidden");
+  if (!res.ok || !res.data) { box.innerHTML = `<p>${esc(res.text)}</p>`; return; }
+  const deps = res.data.departures || [];
+  const d = dmy(date);
+  box.innerHTML = `<div class="meta" style="margin-bottom:6px">${d.dow} ${d.d}. ${d.m}. · ${esc(res.data.from)} → ${esc(res.data.to)}</div>` +
+    (deps.length ? deps.map(x => {
+      const types = (x.seats || []).map(v => busName(v.bus_type)).join(", ");
+      const pref = (x.seats || []).map(v => { const want = (seats[v.bus_type] || seats["*"] || "").split(",").map(Number).filter(Boolean); const hit = want.find(n => v.free.includes(n)); return hit ? `sedadlo ${hit}` : ""; }).filter(Boolean)[0];
+      return `<div class="dep ${x.free ? "" : "sold"}"><div class="tm">${esc(x.departs)}</div>
+      <div class="info"><b>${x.price != null ? Math.round(x.price) + " Kč" : "–"}</b> · příjezd ${esc(x.arrives)}<br>
+      ${x.free ? `<span class="pill ok">${x.free} volných</span>` : `<span class="pill">vyprodáno</span>`}${types ? `<span class="pill">${esc(types)}</span>` : ""}${pref ? `<span class="pill ok">${esc(pref)}</span>` : ""}</div>
+      ${x.free ? `<button class="primary small" data-buyt="${esc(x.departs)}">Koupit</button>` : "<span></span>"}</div>`; }).join("")
+      : `<p class="empty">Žádné spoje.</p>`);
+  box.dataset.ctx = JSON.stringify({date, origin, tariffWord});
+}
+
+async function doBuy(date, origin, time, tariffWord, dry) {
+  const d = dmy(date);
+  const what = `${d.dow} ${d.d}. ${d.m}. ${origin} → ${origin === "Praha" ? "Jihlava" : "Praha"}${time ? " " + time : ""}`;
+  if (!dry && !(await confirmSheet("Koupit jízdenku?", `${what}. Zaplatí se z kreditu.`, "Koupit"))) return;
+  const cmd = `${dry ? "dry " : ""}buy ${d.d}.${d.m}. ${origin.toLowerCase()}${time ? " " + time : ""}${tariffWord && tariffWord !== "student" ? " " + tariffWord : ""}`;
+  const r = await command(cmd, dry ? "Testuji nákup" : "Kupuji");
+  toast(esc(r.text), r.ok ? "good" : "bad", 9000);
+}
+
+// ---------- events ----------
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.view) return show(b.dataset.view);
+    if (b.parentElement?.classList.contains("seg")) { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
+    if (b.dataset.cancel) {
+      if (!(await confirmSheet("Zrušit jízdenku?", `ID ${b.dataset.cancel}. Peníze se vrátí na kredit podle storno podmínek.`, "Zrušit jízdenku"))) return;
+      const r = await command(`cancel ${b.dataset.cancel}`, "Ruším"); toast(esc(r.text), r.ok ? "good" : "bad", 9000); return;
+    }
+    if (b.dataset.buy) { const [date, o] = b.dataset.buy.split("|"); return doBuy(date, o, "", "", false); }
+    if (b.dataset.pick) { const [date, o] = b.dataset.pick.split("|"); show("plan"); $("date").value = date;
+      $("dir").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === o.toLowerCase()))); return $("search").click(); }
+    if (b.dataset.buyt) { const c = JSON.parse($("results").dataset.ctx); return doBuy(c.date, c.origin, b.dataset.buyt, c.tariffWord, $("dry").checked); }
+    if (b.dataset.tu) { const i = +b.dataset.tu; [times[i - 1], times[i]] = [times[i], times[i - 1]]; return drawLists(); }
+    if (b.dataset.td) { const i = +b.dataset.td; [times[i + 1], times[i]] = [times[i], times[i + 1]]; return drawLists(); }
+    if (b.dataset.tx) { times.splice(+b.dataset.tx, 1); return drawLists(); }
+    if (b.dataset.bu || b.dataset.bd) { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
+      const i = +(b.dataset.bu || b.dataset.bd), j = b.dataset.bu ? i - 1 : i + 1; [buses[j], buses[i]] = [buses[i], buses[j]]; return drawLists(); }
+  } catch (err) { toast(esc(err.message), "bad"); }
+});
+$("addTimeBtn").onclick = () => { const v = $("addTime").value; if (v) { times.push(v); drawLists(); } };
+$("search").onclick = async () => {
+  const date = $("date").value; if (!date) return toast("Vyberte datum.", "bad");
+  const origin = segValue("dir") === "praha" ? "Praha" : "Jihlava", fare = segValue("fare");
+  const d = dmy(date); $("search").disabled = true;
+  try { const r = await command(`check ${d.d}.${d.m}. ${origin.toLowerCase()} 00:00-23:59${fare !== "student" ? " " + fare : ""}`, "Hledám spoje");
+    renderResults(r, date, origin, fare); } catch (err) { toast(esc(err.message), "bad"); } finally { $("search").disabled = false; }
+};
+$("refresh").onclick = async () => { const r = await command("refresh", "Obnovuji"); toast(esc(r.text), r.ok ? "good" : "bad"); };
+$("runNow").onclick = async () => {
+  if (!(await confirmSheet("Spustit denní nákup?", "Proběhne hned podle nastavení (v režimu Test nic nekoupí). Výsledek přijde do notifikace.", "Spustit"))) return;
+  try { await fetch(`https://api.github.com/repos/${cfg.repo}/actions/workflows/bot.yml/dispatches`, {method: "POST",
+      headers: {"Authorization": `Bearer ${cfg.token}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json"},
+      body: JSON.stringify({ref: "main", inputs: {mode: "run-daily-now"}})}).then(r => { if (!r.ok) throw new Error(r.status === 403 ? "Token needs Actions: read and write for this." : `GitHub ${r.status}`); });
+    toast("Spuštěno. Za chvíli obnovte.", "good"); } catch (err) { toast(esc(err.message), "bad"); }
+};
+$("saveSettings").onclick = async () => {
+  const vals = collectSettings();
+  if (vals.auto_buy === "on" && (state.settings.auto_buy || "") !== "on" &&
+      !(await confirmSheet("Zapnout automatický nákup?", "Bot bude každý den sám kupovat jízdenky z kreditu.", "Zapnout"))) return;
+  let body = state.settingsBody;
+  for (const [k, v] of Object.entries(vals)) body = setSetting(body, k, v);
+  try { await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
+    state.settingsBody = body; state.settings = parseSettings(body); renderAll(); toast("Uloženo.", "good"); }
+  catch (err) { toast(esc(err.message), "bad"); }
+};
+$("saveSetup").onclick = async () => {
+  cfg = {repo: $("repo").value.trim(), token: $("token").value.trim()};
+  try { await load(); localStorage.setItem("rjapp", JSON.stringify(cfg)); start(); } catch (err) { toast(esc(err.message), "bad"); }
+};
+$("logout").onclick = async () => { if (await confirmSheet("Odpojit?", "Token se z tohoto telefonu smaže.", "Odpojit")) { localStorage.removeItem("rjapp"); location.reload(); } };
+
+function show(view) {
+  for (const v of ["tickets", "plan", "settings"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  document.querySelectorAll("nav button").forEach(b => b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
+  window.scrollTo(0, 0);
+}
+function start() { $("setup").classList.add("hidden"); $("nav").classList.remove("hidden"); show("tickets"); }
+const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+$("date").min = iso(new Date()); $("date").value = iso(tomorrow);
+if (cfg.token && cfg.repo) { start(); load().catch(err => toast(esc(err.message), "bad")); }
+else { $("setup").classList.remove("hidden"); }
+}
+</script>
+</body>
+</html>
