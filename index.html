@@ -105,6 +105,10 @@ body.nosetup nav{display:none}
 .h2row h2{margin:0 4px}
 .warnline{margin-top:6px;font-size:13px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-radius:8px;padding:4px 8px}
 .ticket.warn{border-color:color-mix(in srgb,var(--warn) 60%,var(--line))}
+.platform{margin-top:6px;font-size:13px;color:var(--mute)}.platform b{color:var(--ink);font-size:16px}
+.sideline{margin-top:6px;font-size:13px;font-weight:600;color:var(--pine2)}
+.qrbox{background:#fff;border-radius:12px;padding:10px;max-width:320px;margin:8px auto}
+.qrbox svg{width:100%;height:auto;display:block}
 /* notifications */
 @media (max-width:899px){nav{grid-template-columns:repeat(4,1fr)}}
 nav button{position:relative}
@@ -217,6 +221,12 @@ nav button{position:relative}
       <input id="s-max_days_ahead" inputmode="numeric">
       <label class="f" for="s-max_tickets_per_run">Max. jízdenek za běh</label>
       <input id="s-max_tickets_per_run" inputmode="numeric">
+      <label class="f">Vynechané dny</label>
+      <div class="chips" id="skips"></div>
+      <div class="actions"><input type="date" id="skipAdd" style="flex:1"><button class="ghost small" id="skipAddBtn">Vynechat den</button></div>
+      <label class="check"><input type="checkbox" id="s-better_time"> Když koupím horší čas, hlídat a vyměnit za lepší</label>
+      <label class="f" for="s-credit_warn_weeks">Upozornit, když kredit nevystačí na (týdnů)</label>
+      <input id="s-credit_warn_weeks" inputmode="numeric">
       <label class="f" for="s-keep_credit_czk">Nechat na kreditu alespoň (Kč)</label>
       <input id="s-keep_credit_czk" inputmode="numeric">
       <label class="f" for="s-max_price_czk">Max. cena (Kč, prázdné = bez limitu)</label>
@@ -228,6 +238,7 @@ nav button{position:relative}
     <h2>Neděle: Jihlava → Praha</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-sunday"> Kupovat</label>
+      <label class="check"><input type="checkbox" id="s-side_seat_from_jihlava"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f">Který spoj</label>
       <div class="seg" id="s-from_jihlava_pick"><button data-v="latest">Nejpozdější</button><button data-v="earliest">Nejdřívější</button></div>
       <label class="f" for="s-from_jihlava_window">Jen v čase (např. 15:00-21:00, prázdné = celý den)</label>
@@ -238,6 +249,9 @@ nav button{position:relative}
     <h2>Pátek: Praha → Jihlava</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-friday"> Kupovat</label>
+      <label class="check"><input type="checkbox" id="s-side_seat_from_praha"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
+      <label class="f" for="s-side_release_minutes">Sedadlo vedle zrušit minut před odjezdem (min. 25)</label>
+      <input id="s-side_release_minutes" inputmode="numeric" placeholder="30">
       <label class="f">Časy v pořadí priority</label>
       <ul class="order" id="times"></ul>
       <div class="actions"><select id="addTime" style="flex:1"></select><button class="ghost small" id="addTimeBtn">Přidat</button></div>
@@ -277,8 +291,12 @@ nav button{position:relative}
 </nav>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="qrModal" class="modal hidden"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qrTitle"><h3 id="qrTitle"></h3>
+  <div id="qrImg" class="qrbox"></div><p id="qrInfo" class="meta" style="text-align:center"></p>
+  <div class="actions"><button class="primary" id="qrClose">Zavřít</button></div></div></div>
 <div id="modal" class="modal hidden"><div class="sheet" role="dialog" aria-modal="true"><h3 id="mTitle"></h3><p id="mText"></p><div class="actions"><button class="ghost" id="mNo">Zpět</button><button class="primary" id="mYes">Potvrdit</button></div></div></div>
 
+<script src="qrcode.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -374,17 +392,24 @@ function renderAll() {
   $("mode").textContent = mode === "on" ? `Automaticky ${st.auto_time || "12:00"}` : mode === "off" ? "Automat vypnut" : `Test ${st.auto_time || "12:00"}`;
   $("mode").className = "mode" + (mode === "on" ? " on" : "");
 
-  const tickets = (L.tickets || []).filter(t => isActive(t) && t.date >= today);
-  $("tickets").innerHTML = tickets.length ? tickets.map(t => { const d = dmy(t.date); return `
-    <div class="ticket ${t.preferred === false ? "warn" : ""}"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
+  const all = (L.tickets || []).filter(t => isActive(t) && t.date >= today);
+  const tickets = all.filter(t => !t.side_of);
+  const sideOf = id => all.find(x => x.side_of === id);
+  const swapOn = (st.seat_swap || "on") !== "off", timeOn = (st.better_time || "on") !== "off";
+  $("tickets").innerHTML = tickets.length ? tickets.map(t => { const d = dmy(t.date); const side = sideOf(t.id); return `
+    <div class="ticket ${t.preferred === false || (t.not_first && timeOn) ? "warn" : ""}"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
     <div class="body"><div class="trip">${esc(t.origin)} → ${esc(t.destination)}</div>
     <div class="times">${esc(t.departs)} – ${esc(t.arrives)}</div>
     <div class="meta">${esc(seatLabel(t))} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}</div>
-    ${t.preferred === false ? `<div class="warnline">⚠ Není oblíbené sedadlo${(state.settings.seat_swap || "on") !== "off" ? ", zkusím ho vyměnit" : ""}</div>` : ""}
-    <div class="actions"><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
+    ${t.origin === "Praha" ? `<div class="platform">${t.platform ? `Florenc, stání <b>${esc(t.platform)}</b>` : `Stání na Florenci zatím neznámé`}</div>` : ""}
+    ${side ? `<div class="sideline">+ boční sedadlo ${esc((String(side.seat).match(/\d+/) || ["?"])[0])}, zruší se v ${esc(String(side.release_at).slice(11))}</div>` : ""}
+    ${t.not_first && timeOn ? `<div class="warnline">⚠ Není první volba času, hlídám lepší spoj</div>` : ""}
+    ${t.preferred === false ? `<div class="warnline">⚠ Není oblíbené sedadlo${swapOn ? ", zkusím ho vyměnit" : ""}</div>` : ""}
+    <div class="actions"><button class="ghost small" data-qr="${esc(t.id)}">QR kód</button><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
     : `<div class="empty">Žádné nadcházející jízdenky.</div>`;
 
-  const owned = new Set((L.tickets || []).filter(isActive).map(t => t.date));
+  const owned = new Set((L.tickets || []).filter(t => isActive(t) && !t.side_of).map(t => t.date));
+  const skipped = new Set(skipList());
   const miss = [];
   const days = Math.min(+st.max_days_ahead || 35, 35);
   for (let i = 0; i <= days; i++) {
@@ -392,11 +417,11 @@ function renderAll() {
     if (d.getDay() === 0 && st.sunday !== "off") miss.push([iso(d), "Jihlava", "Praha"]);
     if (d.getDay() === 5 && st.friday !== "off") miss.push([iso(d), "Praha", "Jihlava"]);
   }
-  const m2 = miss.filter(([d]) => !owned.has(d) && d >= (st.start_date || "")).slice(0, 10);
+  const m2 = miss.filter(([d]) => !owned.has(d) && !skipped.has(d) && d >= (st.start_date || "")).slice(0, 10);
   $("missing").innerHTML = m2.length ? m2.map(([date, o, dst]) => { const d = dmy(date); return `
     <div class="missing"><div><div class="t">${d.dow} ${d.d}. ${d.m}. · ${o} → ${dst}</div>
     <div class="s">${o === "Praha" ? "časy " + esc(st.from_praha_times || "") : (st.from_jihlava_pick === "earliest" ? "nejdřívější" : "nejpozdější") + " spoj"}</div></div>
-    <div style="display:flex;gap:6px"><button class="ghost small" data-pick="${date}|${o}">Vybrat</button><button class="primary small" data-buy="${date}|${o}">Koupit</button></div></div>`; }).join("")
+    <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost small" data-skip="${date}" title="Tento den nekupovat">Vynechat</button><button class="ghost small" data-pick="${date}|${o}">Vybrat</button><button class="primary small" data-buy="${date}|${o}">Koupit</button></div></div>`; }).join("")
     : `<div class="empty">Vše pokryto.</div>`;
 
   $("lastrun").innerHTML = (L.notes || []).map(n => `<li>${esc(n)}</li>`).join("") || "<li>Zatím žádný běh.</li>";
@@ -407,6 +432,19 @@ function renderAll() {
 }
 
 // ---------- settings form ----------
+let skips = [];
+const skipList = () => ((state.settings.skip_dates || "").match(/\d{4}-\d{2}-\d{2}/g) || []).sort();
+function drawSkips() {
+  const today = iso(new Date());
+  skips = skips.filter(d => d >= today).sort();
+  $("skips").innerHTML = skips.length ? skips.map(d => { const x = dmy(d); return `<span class="chip">${x.dow} ${x.d}. ${x.m}.<button data-unskip="${d}" aria-label="Zrušit vynechání">✕</button></span>`; }).join("")
+    : `<span class="empty">Žádné.</span>`;
+}
+async function saveSkips(msg) {
+  const body = setSetting(state.settingsBody, "skip_dates", skips.join(", "));
+  await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
+  state.settingsBody = body; state.settings = parseSettings(body); renderAll(); toast(msg, "good");
+}
 let times = [], buses = [], seats = {}, seatsBy = {jihlava: {}, praha: {}}, seatDir = "jihlava";
 function syncSeatInputs() { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); }); seats["*"] = $("seat-any").value.trim(); }
 const seatStr = m => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k}=${v.replace(/\s+/g, "")}`).join("; ");
@@ -427,6 +465,12 @@ function renderSettings() {
   $("s-auto_time").innerHTML = Array.from({length: 16}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).map(h => `<option ${h === (st.auto_time || "12:00") ? "selected" : ""}>${h}</option>`).join("");
   for (const k of ["start_date", "max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
   $("s-sunday").checked = (st.sunday || "on") !== "off";
+  $("s-better_time").checked = (st.better_time || "on") !== "off";
+  $("s-side_seat_from_jihlava").checked = ["on", "yes"].includes((st.side_seat_from_jihlava || "off").toLowerCase());
+  $("s-side_seat_from_praha").checked = ["on", "yes"].includes((st.side_seat_from_praha || "off").toLowerCase());
+  $("s-credit_warn_weeks").value = st.credit_warn_weeks || "4";
+  $("s-side_release_minutes").value = st.side_release_minutes || "30";
+  skips = skipList(); drawSkips();
   $("s-friday").checked = (st.friday || "on") !== "off";
   $("s-seat_fallback").checked = !["no", "off", "false"].includes((st.seat_fallback || "yes").toLowerCase());
   $("s-seat_swap").checked = !["no", "off", "false"].includes((st.seat_swap || "on").toLowerCase());
@@ -458,6 +502,12 @@ function collectSettings() {
     start_date: $("s-start_date").value.trim(), max_days_ahead: $("s-max_days_ahead").value.trim(), max_tickets_per_run: $("s-max_tickets_per_run").value.trim(),
     keep_credit_czk: $("s-keep_credit_czk").value.trim(), max_price_czk: $("s-max_price_czk").value.trim(),
     sunday: $("s-sunday").checked ? "on" : "off", friday: $("s-friday").checked ? "on" : "off",
+    better_time: $("s-better_time").checked ? "on" : "off",
+    side_seat_from_jihlava: $("s-side_seat_from_jihlava").checked ? "on" : "off",
+    side_seat_from_praha: $("s-side_seat_from_praha").checked ? "on" : "off",
+    credit_warn_weeks: $("s-credit_warn_weeks").value.trim(),
+    side_release_minutes: String(Math.max(25, +$("s-side_release_minutes").value || 30)),
+    skip_dates: skips.join(", "),
     from_praha_times: times.join(", "), bus_types: buses.join(", "),
     seats_from_jihlava: seatStr(seatsBy.jihlava), seats_from_praha: seatStr(seatsBy.praha),
     seat_swap: $("s-seat_swap").checked ? "on" : "off",
@@ -589,6 +639,11 @@ document.addEventListener("click", async e => {
     if (b.dataset.pick) { const [date, o] = b.dataset.pick.split("|"); show("plan"); $("date").value = date;
       $("dir").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === o.toLowerCase()))); return $("search").click(); }
     if (b.dataset.buyt) { const c = JSON.parse($("results").dataset.ctx); return doBuy(c.date, c.origin, b.dataset.buyt, c.tariffWord, $("dry").checked); }
+    if (b.dataset.skip) { const x = dmy(b.dataset.skip);
+      if (!(await confirmSheet("Vynechat den?", `${x.dow} ${x.d}. ${x.m}. bot nic nekoupí. Můžete to vrátit v Nastavení.`, "Vynechat"))) return;
+      skips = [...new Set([...skipList(), b.dataset.skip])]; return saveSkips("Den vynechán."); }
+    if (b.dataset.unskip) { skips = skips.filter(d => d !== b.dataset.unskip); return drawSkips(); }
+    if (b.dataset.qr) return showQr(+b.dataset.qr);
     if (b.dataset.layout) { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
       openPicker = openPicker === b.dataset.layout ? null : b.dataset.layout; return drawLists(); }
     if (b.dataset.unseat) return toggleSeat(+b.dataset.unseat);
@@ -599,6 +654,21 @@ document.addEventListener("click", async e => {
       const i = +(b.dataset.bu || b.dataset.bd), j = b.dataset.bu ? i - 1 : i + 1; [buses[j], buses[i]] = [buses[i], buses[j]]; return drawLists(); }
   } catch (err) { toast(esc(err.message), "bad"); }
 });
+$("skipAddBtn").onclick = () => { const v = $("skipAdd").value; if (v && !skips.includes(v)) { skips.push(v); drawSkips(); } $("skipAdd").value = ""; };
+function showQr(id) {
+  const t = (state.ledger.tickets || []).find(x => x.id === id); if (!t) return;
+  const d = dmy(t.date);
+  $("qrTitle").textContent = `${d.dow} ${d.d}. ${d.m}. ${t.origin} → ${t.destination} ${t.departs}`;
+  if (t.qr && window.qrcode) {
+    const q = qrcode(0, "M"); q.addData(t.qr); q.make();
+    $("qrImg").innerHTML = q.createSvgTag({cellSize: 6, margin: 3, scalable: true});
+  } else {
+    $("qrImg").innerHTML = `<p class="empty">QR kód zatím není načtený. Klepněte na Aktualizovat stav.</p>`;
+  }
+  $("qrInfo").innerHTML = `${esc(seatLabel(t))}${t.code ? ` · kód jízdenky <b>${esc(t.code)}</b>` : ""}${t.platform ? ` · stání <b>${esc(t.platform)}</b>` : ""}<br>ID ${esc(t.id)}`;
+  $("qrModal").classList.remove("hidden");
+}
+$("qrClose").onclick = () => $("qrModal").classList.add("hidden");
 $("readAll").onclick = () => markRead(state.notes.map(n => n.id));
 $("reloadNotes").onclick = () => loadNotes().catch(err => toast(esc(err.message), "bad"));
 setInterval(() => { if (cfg.token && !document.hidden) loadNotes().catch(() => {}); }, 120000);
