@@ -101,6 +101,10 @@ small.hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}
  #tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 12px}
 }
 body.nosetup nav{display:none}
+.h2row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 10px}
+.h2row h2{margin:0 4px}
+.warnline{margin-top:6px;font-size:13px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-radius:8px;padding:4px 8px}
+.ticket.warn{border-color:color-mix(in srgb,var(--warn) 60%,var(--line))}
 /* notifications */
 @media (max-width:899px){nav{grid-template-columns:repeat(4,1fr)}}
 nav button{position:relative}
@@ -163,7 +167,7 @@ nav button{position:relative}
 
   <!-- Tickets -->
   <section id="v-tickets" class="hidden"><div class="cols"><div>
-    <h2>Moje jízdenky</h2>
+    <div class="h2row"><h2>Moje jízdenky</h2><button class="ghost small" id="refreshTop"><span aria-hidden="true">↻</span> Aktualizovat stav</button></div>
     <div id="tickets"></div>
     </div><div>
     <h2>Ještě nekoupeno</h2>
@@ -242,10 +246,13 @@ nav button{position:relative}
     <h2>Typy autobusů a sedadla</h2>
     <div class="panel">
       <small class="hint" style="margin:0 0 6px">When several buses leave at the same time, the higher one wins. Seats: numbers in order of preference.</small>
-      <ul class="order" id="buses"></ul>
+      <label class="f">Sedadla pro směr</label>
+      <div class="seg" id="seatdir"><button data-v="jihlava" aria-pressed="true">Jihlava → Praha (Ne)</button><button data-v="praha" aria-pressed="false">Praha → Jihlava (Pá)</button></div>
+      <ul class="order" id="buses" style="margin-top:8px"></ul>
       <label class="f" for="seat-any">Ostatní autobusy (*)</label>
       <input id="seat-any" placeholder="5,6,3,4" inputmode="numeric">
-      <label class="check"><input type="checkbox" id="s-seat_fallback"> Když není volné oblíbené sedadlo, vzít jiné</label>
+      <label class="check"><input type="checkbox" id="s-seat_fallback"> Když není volné oblíbené sedadlo, vzít co nejbližší</label>
+      <label class="check"><input type="checkbox" id="s-seat_swap"> Později vyměnit za oblíbené sedadlo (koupí nové, zruší horší)</label>
     </div>
     <div class="actions" style="margin-bottom:24px"><button class="primary" id="saveSettings" style="flex:1">Uložit nastavení</button></div>
     <div class="actions"><button class="ghost small" id="logout">Odpojit toto zařízení</button></div>
@@ -358,6 +365,8 @@ const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")
 const dmy = s => { const d = new Date(s + "T12:00:00"); return {dow: DOW[d.getDay()], d: d.getDate(), m: d.getMonth() + 1}; };
 const isActive = t => !["CANCELLED","CANCELED","STORNO","EXPIRED","DELETED","USED"].includes(String(t.state).toUpperCase());
 
+function seatLabel(t) { const m = String(t.seat || "").match(/seat (\d+)/); const bt = (t.bus_type || "").split(",")[0];
+  return (m ? `sedadlo ${m[1]}` : "sedadlo ?") + (bt ? ` · ${busName(bt)}` : ""); }
 function renderAll() {
   const st = state.settings, L = state.ledger, today = iso(new Date());
   $("credit").textContent = L.credit != null ? `${Math.round(L.credit)} Kč` : "–";
@@ -367,10 +376,11 @@ function renderAll() {
 
   const tickets = (L.tickets || []).filter(t => isActive(t) && t.date >= today);
   $("tickets").innerHTML = tickets.length ? tickets.map(t => { const d = dmy(t.date); return `
-    <div class="ticket"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
+    <div class="ticket ${t.preferred === false ? "warn" : ""}"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
     <div class="body"><div class="trip">${esc(t.origin)} → ${esc(t.destination)}</div>
     <div class="times">${esc(t.departs)} – ${esc(t.arrives)}</div>
-    <div class="meta">${esc(t.seat || "sedadlo ?")} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}</div>
+    <div class="meta">${esc(seatLabel(t))} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}</div>
+    ${t.preferred === false ? `<div class="warnline">⚠ Není oblíbené sedadlo${(state.settings.seat_swap || "on") !== "off" ? ", zkusím ho vyměnit" : ""}</div>` : ""}
     <div class="actions"><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
     : `<div class="empty">Žádné nadcházející jízdenky.</div>`;
 
@@ -397,7 +407,9 @@ function renderAll() {
 }
 
 // ---------- settings form ----------
-let times = [], buses = [], seats = {};
+let times = [], buses = [], seats = {}, seatsBy = {jihlava: {}, praha: {}}, seatDir = "jihlava";
+function syncSeatInputs() { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); }); seats["*"] = $("seat-any").value.trim(); }
+const seatStr = m => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k}=${v.replace(/\s+/g, "")}`).join("; ");
 function parseSeats(raw) {
   const out = {};
   for (const part of (raw || "").split(/[;\n]/)) {
@@ -417,10 +429,12 @@ function renderSettings() {
   $("s-sunday").checked = (st.sunday || "on") !== "off";
   $("s-friday").checked = (st.friday || "on") !== "off";
   $("s-seat_fallback").checked = !["no", "off", "false"].includes((st.seat_fallback || "yes").toLowerCase());
+  $("s-seat_swap").checked = !["no", "off", "false"].includes((st.seat_swap || "on").toLowerCase());
   times = (st.from_praha_times || "").split(/[,;\s]+/).filter(Boolean);
   buses = (st.bus_types || "").split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
   for (const b of KNOWN_BUSES) if (!buses.includes(b)) buses.push(b);
-  seats = parseSeats(st.preferred_seats);
+  seatsBy = {jihlava: parseSeats(st.seats_from_jihlava || st.preferred_seats), praha: parseSeats(st.seats_from_praha || st.preferred_seats)};
+  seats = seatsBy[seatDir];
   $("seat-any").value = seats["*"] || "";
   drawLists();
 }
@@ -436,9 +450,7 @@ function drawLists() {
   if (openPicker) drawPicker(openPicker);
 }
 function collectSettings() {
-  document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
-  seats["*"] = $("seat-any").value.trim();
-  const seatStr = Object.entries(seats).filter(([, v]) => v).map(([k, v]) => `${k}=${v.replace(/\s+/g, "")}`).join("; ");
+  syncSeatInputs();
   const pressed = id => $("s-" + id).querySelector("[aria-pressed=true]")?.dataset.v || "";
   return {
     auto_buy: pressed("auto_buy"), auto_time: $("s-auto_time").value, tariff: pressed("tariff"),
@@ -446,7 +458,9 @@ function collectSettings() {
     start_date: $("s-start_date").value.trim(), max_days_ahead: $("s-max_days_ahead").value.trim(), max_tickets_per_run: $("s-max_tickets_per_run").value.trim(),
     keep_credit_czk: $("s-keep_credit_czk").value.trim(), max_price_czk: $("s-max_price_czk").value.trim(),
     sunday: $("s-sunday").checked ? "on" : "off", friday: $("s-friday").checked ? "on" : "off",
-    from_praha_times: times.join(", "), bus_types: buses.join(", "), preferred_seats: seatStr,
+    from_praha_times: times.join(", "), bus_types: buses.join(", "),
+    seats_from_jihlava: seatStr(seatsBy.jihlava), seats_from_praha: seatStr(seatsBy.praha),
+    seat_swap: $("s-seat_swap").checked ? "on" : "off",
     seat_fallback: $("s-seat_fallback").checked ? "yes" : "no",
   };
 }
@@ -509,7 +523,7 @@ function renderResults(res, date, origin, tariffWord) {
   box.innerHTML = `<div class="meta" style="margin-bottom:6px">${d.dow} ${d.d}. ${d.m}. · ${esc(res.data.from)} → ${esc(res.data.to)}</div>` +
     (deps.length ? deps.map(x => {
       const types = (x.seats || []).map(v => busName(v.bus_type)).join(", ");
-      const pref = (x.seats || []).map(v => { const want = (seats[v.bus_type] || seats["*"] || "").split(",").map(Number).filter(Boolean); const hit = want.find(n => v.free.includes(n)); return hit ? `sedadlo ${hit}` : ""; }).filter(Boolean)[0];
+      const pref = (x.seats || []).map(v => { const sm = seatsBy[origin.toLowerCase()] || seats; const want = (sm[v.bus_type] || sm["*"] || "").split(",").map(Number).filter(Boolean); const hit = want.find(n => v.free.includes(n)); return hit ? `sedadlo ${hit}` : ""; }).filter(Boolean)[0];
       return `<div class="dep ${x.free ? "" : "sold"}"><div class="tm">${esc(x.departs)}</div>
       <div class="info"><b>${x.price != null ? Math.round(x.price) + " Kč" : "–"}</b> · příjezd ${esc(x.arrives)}<br>
       ${x.free ? `<span class="pill ok">${x.free} volných</span>` : `<span class="pill">vyprodáno</span>`}${types ? `<span class="pill">${esc(types)}</span>` : ""}${pref ? `<span class="pill ok">${esc(pref)}</span>` : ""}</div>
@@ -563,6 +577,8 @@ document.addEventListener("click", async e => {
     if (b.dataset.view) return show(b.dataset.view);
     if (b.dataset.note) { const id = +b.dataset.note; b.classList.toggle("open"); if (!readSet.has(id)) { readSet.add(id); localStorage.setItem("rjread", JSON.stringify([...readSet].slice(-400)));
       b.classList.remove("unread"); const u = state.notes.filter(n => !readSet.has(n.id)).length; $("badge").textContent = u; $("badge").classList.toggle("hidden", !u); } return; }
+    if (b.parentElement?.id === "seatdir") { syncSeatInputs(); b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      seatDir = b.dataset.v; seats = seatsBy[seatDir]; $("seat-any").value = seats["*"] || ""; return drawLists(); }
     if (b.parentElement?.id === "nfilter") { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return renderNotes(); }
     if (b.parentElement?.classList.contains("seg")) { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
     if (b.dataset.cancel) {
@@ -595,6 +611,9 @@ $("search").onclick = async () => {
   try { const r = await command(`check ${d.d}.${d.m}. ${origin.toLowerCase()} 00:00-23:59${fare !== "student" ? " " + fare : ""}`, "Hledám spoje");
     renderResults(r, date, origin, fare); } catch (err) { toast(esc(err.message), "bad"); } finally { $("search").disabled = false; }
 };
+$("refreshTop").onclick = async () => { $("refreshTop").disabled = true;
+  try { const r = await command("refresh", "Aktualizuji stav jízdenek"); toast(esc(r.text), r.ok ? "good" : "bad"); }
+  catch (err) { toast(esc(err.message), "bad"); } finally { $("refreshTop").disabled = false; } };
 $("refresh").onclick = async () => { const r = await command("refresh", "Obnovuji"); toast(esc(r.text), r.ok ? "good" : "bad"); };
 $("runNow").onclick = async () => {
   if (!(await confirmSheet("Spustit denní nákup?", "Proběhne hned podle nastavení (v režimu Test nic nekoupí). Výsledek přijde do notifikace.", "Spustit"))) return;
