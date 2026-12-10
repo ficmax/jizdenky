@@ -24,7 +24,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom));overflow-x:clip}
-header{position:sticky;top:0;z-index:5;background:var(--pine);color:#f4f1ea;padding:calc(14px + env(safe-area-inset-top)) 18px 16px}
+header{position:sticky;top:0;z-index:5;background:var(--pine);color:#f4f1ea;padding:calc(max(env(safe-area-inset-top), 12px) + 18px) 18px 16px}
 header .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 header h1{margin:0;font-size:22px;letter-spacing:-.01em}
 header .credit{text-align:right;font-size:13px;opacity:.85}
@@ -101,6 +101,47 @@ small.hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}
  #tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 12px}
 }
 body.nosetup nav{display:none}
+/* phone fixes: same page height on every tab (no jumping bottom bar), date fields as wide as others */
+body{min-height:100vh;min-height:100lvh}
+main{min-height:calc(100vh - 120px);min-height:calc(100lvh - 120px)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;max-width:100%;min-width:0;text-align:left;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
+/* next / today */
+.nextcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.nextcard .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}
+.nextcard .big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.nextcard .cd{font-size:22px;font-weight:800;color:var(--pine2);white-space:nowrap;text-align:right}
+.nextcard.today{background:var(--pine);color:#f4f1ea;border-color:var(--pine);display:block}
+.nextcard.today .lbl,.nextcard.today .meta{color:rgba(244,241,234,.75)}
+.nextcard.today .cd{color:#ffd2c4}
+.nextcard.today .row1{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.nextcard.today .facts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fact{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;font-size:13px}.fact b{display:block;font-size:20px;line-height:1.1}
+.fact.bad{background:#e4572e;color:#fff}
+.nextcard.today .actions button{background:rgba(255,255,255,.14);color:#fff}
+.delayline{margin-top:6px;font-size:13px;font-weight:700;color:#fff;background:var(--hot);border-radius:8px;padding:4px 8px;display:inline-block}
+/* calendar */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.calhead b{font-size:18px;text-transform:capitalize}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.calgrid .dn{font-size:11px;text-align:center;color:var(--mute);font-weight:700;padding:2px 0}
+.cday{aspect-ratio:1/1;min-height:0;padding:4px;border-radius:10px;border:1px solid transparent;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-size:14px;position:relative}
+.cday.out{opacity:.35}
+.cday.today{outline:2px solid var(--pine2);outline-offset:-2px;font-weight:800}
+.cday.sel{box-shadow:0 0 0 3px var(--hot) inset}
+.cday .dots{display:flex;gap:3px;min-height:7px}
+.cday .dots i{width:7px;height:7px;border-radius:50%;background:var(--k)}
+.cday.k-ok{background:color-mix(in srgb,var(--ok) 22%,var(--card))}
+.cday.k-warn{background:color-mix(in srgb,var(--warn) 24%,var(--card))}
+.cday.k-cancel{background:color-mix(in srgb,var(--mute) 18%,var(--card));text-decoration:line-through}
+.cday.k-miss{border:1.5px dashed var(--hot)}
+.cday.k-skip{background:repeating-linear-gradient(45deg,var(--card),var(--card) 4px,var(--line) 4px,var(--line) 8px)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;font-size:12px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px}
+#tfilter{margin-bottom:10px}#tfilter button{font-size:14px}
+.check input{flex:none}
 .h2row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 10px}
 .h2row h2{margin:0 4px}
 .warnline{margin-top:6px;font-size:13px;font-weight:600;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);border-radius:8px;padding:4px 8px}
@@ -110,7 +151,7 @@ body.nosetup nav{display:none}
 .qrbox{background:#fff;border-radius:12px;padding:10px;max-width:320px;margin:8px auto}
 .qrbox svg{width:100%;height:auto;display:block}
 /* notifications */
-@media (max-width:899px){nav{grid-template-columns:repeat(4,1fr)}}
+@media (max-width:899px){nav{grid-template-columns:repeat(5,1fr)}nav button{font-size:12px}}
 nav button{position:relative}
 .badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
 @media (min-width:900px){.badge{position:static;margin-left:auto}}
@@ -171,7 +212,9 @@ nav button{position:relative}
 
   <!-- Tickets -->
   <section id="v-tickets" class="hidden"><div class="cols"><div>
+    <div id="todayTop"></div>
     <div class="h2row"><h2>Moje jízdenky</h2><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="primary small" id="checkNow">Zkontrolovat nákup teď</button><button class="ghost small" id="refreshTop"><span aria-hidden="true">↻</span> Aktualizovat stav</button></div></div>
+    <div class="seg" id="tfilter"><button data-v="all" aria-pressed="true">Vše</button><button data-v="Jihlava" aria-pressed="false">Jihlava → Praha</button><button data-v="Praha" aria-pressed="false">Praha → Jihlava</button></div>
     <div id="tickets"></div>
     </div><div>
     <h2>Ještě nekoupeno</h2>
@@ -238,6 +281,8 @@ nav button{position:relative}
     <h2>Neděle: Jihlava → Praha</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-sunday"> Kupovat</label>
+      <label class="f">Sedadla</label>
+      <div class="seg" id="s-seat_side_from_jihlava"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div>
       <label class="check"><input type="checkbox" id="s-side_seat_from_jihlava"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f">Který spoj</label>
       <div class="seg" id="s-from_jihlava_pick"><button data-v="latest">Nejpozdější</button><button data-v="earliest">Nejdřívější</button></div>
@@ -252,6 +297,8 @@ nav button{position:relative}
     <h2>Pátek: Praha → Jihlava</h2>
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-friday"> Kupovat</label>
+      <label class="f">Sedadla</label>
+      <div class="seg" id="s-seat_side_from_praha"><button data-v="left">Levá strana</button><button data-v="both">Obě strany</button></div>
       <label class="check"><input type="checkbox" id="s-side_seat_from_praha"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f" for="s-side_release_minutes">Sedadlo vedle zrušit nejpozději minut před odjezdem (min. 25; kontrola běží každých 20 min, takže se zruší o 0–25 min dřív)</label>
       <input id="s-side_release_minutes" inputmode="numeric" placeholder="30">
@@ -263,8 +310,8 @@ nav button{position:relative}
     <h2>Typy autobusů a sedadla</h2>
     <div class="panel">
       <small class="hint" style="margin:0 0 6px">When several buses leave at the same time, the higher one wins. Seats: numbers in order of preference.</small>
-      <label class="f">Sedadla pro směr</label>
-      <div class="seg" id="seatdir"><button data-v="jihlava" aria-pressed="true">Jihlava → Praha (Ne)</button><button data-v="praha" aria-pressed="false">Praha → Jihlava (Pá)</button></div>
+      <label class="f">Seznam sedadel</label>
+      <div class="seg" id="seatdir"><button data-v="left" aria-pressed="true">Levá strana</button><button data-v="both" aria-pressed="false">Obě strany</button></div>
       <ul class="order" id="buses" style="margin-top:8px"></ul>
       <label class="f" for="seat-any">Ostatní autobusy (*)</label>
       <input id="seat-any" placeholder="5,6,3,4" inputmode="numeric">
@@ -274,6 +321,25 @@ nav button{position:relative}
     <div class="actions" style="margin-bottom:24px"><button class="primary" id="saveSettings" style="flex:1">Uložit nastavení</button></div>
     <div class="actions"><button class="ghost small" id="logout">Odpojit toto zařízení</button></div>
   </div></div></section>
+  <!-- Calendar -->
+  <section id="v-cal" class="hidden"><div class="cols"><div>
+    <div id="nextCal"></div>
+    <div class="panel">
+      <div class="calhead"><button class="ghost small" id="calPrev" aria-label="Předchozí měsíc">‹</button><b id="calTitle"></b><button class="ghost small" id="calNext" aria-label="Další měsíc">›</button></div>
+      <div class="calgrid" id="calGrid"></div>
+      <div class="legend">
+        <span><i style="background:color-mix(in srgb,var(--ok) 35%,var(--card))"></i>koupeno</span>
+        <span><i style="background:color-mix(in srgb,var(--warn) 40%,var(--card))"></i>hlídám lepší</span>
+        <span><i style="border:1.5px dashed var(--hot)"></i>chybí</span>
+        <span><i style="background:repeating-linear-gradient(45deg,var(--card),var(--card) 3px,var(--line) 3px,var(--line) 6px)"></i>vynecháno</span>
+        <span><i style="background:color-mix(in srgb,var(--mute) 30%,var(--card))"></i>zrušeno</span>
+      </div>
+    </div>
+    </div><div>
+    <h2 id="calDayTitle">Vyberte den</h2>
+    <div id="calDay"><p class="empty">Klepněte na den v kalendáři.</p></div>
+  </div></div></section>
+
   <!-- Notifications -->
   <section id="v-notes" class="hidden">
     <h2>Oznámení</h2>
@@ -288,7 +354,8 @@ nav button{position:relative}
 
 <nav id="nav" class="hidden">
   <button data-view="tickets" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 6v12" stroke-dasharray="2 2"/></svg>Jízdenky</button>
-  <button data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Spoje</button>
+  <button data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="8" cy="15" r="1.3" fill="currentColor"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>Kalendář</button>
+  <button data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>Spoje</button>
   <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Nastavení</button>
   <button data-view="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>Oznámení<span class="badge hidden" id="badge"></span></button>
 </nav>
@@ -388,6 +455,92 @@ const isActive = t => !["CANCELLED","CANCELED","STORNO","EXPIRED","DELETED","USE
 
 function seatLabel(t) { const m = String(t.seat || "").match(/seat (\d+)/); const bt = (t.bus_type || "").split(",")[0];
   return (m ? `sedadlo ${m[1]}` : "sedadlo ?") + (bt ? ` · ${busName(bt)}` : ""); }
+// ---------- ticket card, next trip, calendar ----------
+let tFilter = localStorage.getItem("rjfilter") || "all";
+let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
+let calSel = null;
+const depDate = t => new Date(`${t.date}T${t.departs}:00`);
+const mainTickets = () => (state.ledger.tickets || []).filter(t => isActive(t) && !t.side_of);
+const seatNo = t => (String(t.seat || "").match(/seat (\d+)/) || [, "?"])[1];
+function ticketCard(t) {
+  const st = state.settings, d = dmy(t.date), live = isActive(t);
+  const side = (state.ledger.tickets || []).find(x => isActive(x) && x.side_of === t.id);
+  const swapOn = (st.seat_swap || "on") !== "off", timeOn = (st.better_time || "on") !== "off";
+  const isToday = t.date === iso(new Date());
+  return `
+    <div class="ticket ${live && (t.preferred === false || (t.not_first && timeOn)) ? "warn" : ""}" ${live ? "" : 'style="opacity:.6"'}><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
+    <div class="body"><div class="trip">${esc(t.origin)} → ${esc(t.destination)}</div>
+    <div class="times">${esc(t.departs)} – ${esc(t.arrives)}</div>
+    <div class="meta">${esc(seatLabel(t))} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}${live ? "" : ` · <b>${esc(String(t.state).toLowerCase())}</b>`}</div>
+    ${live && t.delay && isToday ? `<div class="delayline">Zpoždění ${esc(t.delay)}</div>` : ""}
+    ${live && t.origin === "Praha" ? `<div class="platform">${t.platform ? `Florenc, stání <b>${esc(t.platform)}</b>` : `Stání na Florenci zatím neznámé`}</div>` : ""}
+    ${side ? `<div class="sideline">+ boční sedadlo ${esc(seatNo(side))}, zruší se v ${esc(String(side.release_at).slice(11))}</div>` : ""}
+    ${live && t.not_first && timeOn ? `<div class="warnline">⚠ Není první volba času, hlídám lepší spoj</div>` : ""}
+    ${live && t.preferred === false ? `<div class="warnline">⚠ Není oblíbené sedadlo${swapOn ? ", zkusím ho vyměnit" : ""}</div>` : ""}
+    ${live ? `<div class="actions"><button class="ghost small" data-qr="${esc(t.id)}">QR kód</button><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div>` : ""}</div></div>`;
+}
+function countdown(t) {
+  const ms = depDate(t) - new Date();
+  if (ms <= 0) return "odjíždí";
+  if (t.date === iso(new Date())) { const m = Math.round(ms / 60000), h = Math.floor(m / 60); return h ? `za ${h} h ${m % 60} min` : `za ${m} min`; }
+  const days = Math.round((new Date(t.date + "T12:00") - new Date(iso(new Date()) + "T12:00")) / 86400000);
+  return days === 1 ? "zítra" : `za ${days} ${days < 5 ? "dny" : "dní"}`;
+}
+function nextHtml() {
+  const now = new Date();
+  const t = mainTickets().filter(x => depDate(x) > now - 5 * 60000).sort((a, b) => depDate(a) - depDate(b))[0];
+  if (!t) return `<div class="nextcard"><div><div class="lbl">Další jízda</div><div class="big">Žádná naplánovaná</div></div></div>`;
+  const d = dmy(t.date);
+  if (t.date === iso(now)) return `<div class="nextcard today"><div class="lbl">Dnes jedete</div>
+    <div class="row1"><div><div class="big" style="font-size:30px">${esc(t.departs)} → ${esc(t.arrives)}</div><div class="meta">${esc(t.origin)} → ${esc(t.destination)} · ${esc(seatLabel(t))}</div></div><div class="cd">${countdown(t)}</div></div>
+    <div class="facts">${t.origin === "Praha" ? `<div class="fact">Stání<b>${esc(t.platform || "?")}</b></div>` : ""}<div class="fact">Sedadlo<b>${esc(seatNo(t))}</b></div><div class="fact ${t.delay ? "bad" : ""}">Zpoždění<b>${esc(t.delay || "žádné")}</b></div></div>
+    <div class="actions"><button class="small" data-qr="${esc(t.id)}">QR kód</button></div></div>`;
+  return `<div class="nextcard"><div><div class="lbl">Další jízda</div><div class="big">${d.dow} ${d.d}. ${d.m}. ${esc(t.departs)}</div>
+    <div class="meta">${esc(t.origin)} → ${esc(t.destination)}${t.platform ? ` · stání ${esc(t.platform)}` : ""}</div></div><div class="cd">${countdown(t)}</div></div>`;
+}
+function dayInfo(di) {
+  const st = state.settings, ts = (state.ledger.tickets || []).filter(t => t.date === di && !t.side_of);
+  const active = ts.filter(isActive), wd = new Date(di + "T12:00").getDay();
+  const wanted = (wd === 0 && st.sunday !== "off") || (wd === 5 && st.friday !== "off");
+  const skipped = skipList().includes(di);
+  let k = "";
+  if (active.length) k = active.some(t => t.preferred === false || (t.not_first && (st.better_time || "on") !== "off")) ? "warn" : "ok";
+  else if (skipped && wanted) k = "skip";
+  else if (ts.length) k = "cancel";
+  else if (wanted && di >= iso(new Date()) && di >= (st.start_date || "")) k = "miss";
+  return {ts, active, wanted, skipped, k};
+}
+function renderCal() {
+  const m = calMonth, today = iso(new Date());
+  $("calTitle").textContent = m.toLocaleDateString("cs-CZ", {month: "long", year: "numeric"});
+  const start = new Date(m); start.setDate(1 - (m.getDay() + 6) % 7);
+  let html = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"].map(x => `<div class="dn">${x}</div>`).join("");
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    if (i % 7 === 0 && i >= 28 && d.getMonth() !== m.getMonth()) break;
+    const di = iso(d), info = dayInfo(di);
+    html += `<button class="cday ${d.getMonth() !== m.getMonth() ? "out" : ""} ${di === today ? "today" : ""} ${info.k ? "k-" + info.k : ""} ${di === calSel ? "sel" : ""}" data-day="${di}">${d.getDate()}<span class="dots">${info.active.map(t => `<i style="--k:${t.origin === "Praha" ? "var(--hot)" : "var(--pine2)"}"></i>`).join("")}</span></button>`;
+  }
+  $("calGrid").innerHTML = html;
+  $("nextCal").innerHTML = nextHtml();
+  if (calSel) renderCalDay(calSel);
+}
+function renderCalDay(di) {
+  const info = dayInfo(di), x = dmy(di), future = di >= iso(new Date());
+  $("calDayTitle").textContent = `${x.dow} ${x.d}. ${x.m}. ${new Date(di + "T12:00").getFullYear()}`;
+  let html = info.ts.sort((a, b) => isActive(b) - isActive(a)).map(ticketCard).join("");
+  if (!info.active.length && info.wanted && future) {
+    const o = new Date(di + "T12:00").getDay() === 0 ? "Jihlava" : "Praha", dst = o === "Praha" ? "Jihlava" : "Praha";
+    html += info.skipped
+      ? `<div class="missing"><div><div class="t">Vynecháno</div><div class="s">bot tento den nekupuje</div></div><button class="ghost small" data-unskipnow="${di}">Zrušit vynechání</button></div>`
+      : `<div class="missing"><div><div class="t">${o} → ${dst}</div><div class="s">zatím nekoupeno</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="ghost small" data-skip="${di}">Vynechat</button><button class="ghost small" data-pick="${di}|${o}">Vybrat</button><button class="primary small" data-buy="${di}|${o}">Koupit</button></div></div>`;
+  }
+  if (!html) html = `<p class="empty">Tento den žádná jízda.</p>`;
+  if (future) html += `<div class="actions"><button class="ghost small" data-pick="${di}|Jihlava">Spoje Jihlava → Praha</button><button class="ghost small" data-pick="${di}|Praha">Spoje Praha → Jihlava</button></div>`;
+  $("calDay").innerHTML = html;
+}
+setInterval(() => { if (cfg.token && state.ledger) { $("todayTop").innerHTML = nextHtml(); $("nextCal").innerHTML = nextHtml(); } }, 60000);
+
 function renderAll() {
   const st = state.settings, L = state.ledger, today = iso(new Date());
   $("credit").textContent = L.credit != null ? `${Math.round(L.credit)} Kč` : "–";
@@ -395,21 +548,12 @@ function renderAll() {
   $("mode").textContent = mode === "on" ? `Automaticky ${st.auto_time || "12:00"}` : mode === "off" ? "Automat vypnut" : `Test ${st.auto_time || "12:00"}`;
   $("mode").className = "mode" + (mode === "on" ? " on" : "");
 
-  const all = (L.tickets || []).filter(t => isActive(t) && t.date >= today);
-  const tickets = all.filter(t => !t.side_of);
-  const sideOf = id => all.find(x => x.side_of === id);
-  const swapOn = (st.seat_swap || "on") !== "off", timeOn = (st.better_time || "on") !== "off";
-  $("tickets").innerHTML = tickets.length ? tickets.map(t => { const d = dmy(t.date); const side = sideOf(t.id); return `
-    <div class="ticket ${t.preferred === false || (t.not_first && timeOn) ? "warn" : ""}"><div class="stub"><div class="dow">${d.dow}</div><div class="d">${d.d}.</div><div class="m">${d.m}.</div></div>
-    <div class="body"><div class="trip">${esc(t.origin)} → ${esc(t.destination)}</div>
-    <div class="times">${esc(t.departs)} – ${esc(t.arrives)}</div>
-    <div class="meta">${esc(seatLabel(t))} · ${Math.round(t.price)} Kč · ID ${esc(t.id)}</div>
-    ${t.origin === "Praha" ? `<div class="platform">${t.platform ? `Florenc, stání <b>${esc(t.platform)}</b>` : `Stání na Florenci zatím neznámé`}</div>` : ""}
-    ${side ? `<div class="sideline">+ boční sedadlo ${esc((String(side.seat).match(/\d+/) || ["?"])[0])}, zruší se v ${esc(String(side.release_at).slice(11))}</div>` : ""}
-    ${t.not_first && timeOn ? `<div class="warnline">⚠ Není první volba času, hlídám lepší spoj</div>` : ""}
-    ${t.preferred === false ? `<div class="warnline">⚠ Není oblíbené sedadlo${swapOn ? ", zkusím ho vyměnit" : ""}</div>` : ""}
-    <div class="actions"><button class="ghost small" data-qr="${esc(t.id)}">QR kód</button><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
-    : `<div class="empty">Žádné nadcházející jízdenky.</div>`;
+  const tickets = mainTickets().filter(t => t.date >= today && (tFilter === "all" || t.origin === tFilter));
+  $("tickets").innerHTML = tickets.length ? tickets.map(ticketCard).join("")
+    : `<div class="empty">${tFilter === "all" ? "Žádné nadcházející jízdenky." : "V tomto směru žádné jízdenky."}</div>`;
+  $("todayTop").innerHTML = nextHtml();
+  $("tfilter").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === tFilter)));
+  renderCal();
 
   const owned = new Set((L.tickets || []).filter(t => isActive(t) && !t.side_of).map(t => t.date));
   const skipped = new Set(skipList());
@@ -448,7 +592,9 @@ async function saveSkips(msg) {
   await gh(`/issues/${state.settingsIssue}`, {method: "PATCH", body: JSON.stringify({body})});
   state.settingsBody = body; state.settings = parseSettings(body); renderAll(); toast(msg, "good");
 }
-let times = [], buses = [], seats = {}, seatsBy = {jihlava: {}, praha: {}}, seatDir = "jihlava";
+let times = [], buses = [], seats = {}, seatsBy = {left: {}, both: {}}, seatDir = "left";
+const SIDE_DEFAULT = {jihlava: "left", praha: "both"};
+const sideFor = o => { const v = (state.settings[`seat_side_from_${o.toLowerCase()}`] || SIDE_DEFAULT[o.toLowerCase()] || "both").toLowerCase(); return v.startsWith("l") ? "left" : "both"; };
 function syncSeatInputs() { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); }); seats["*"] = $("seat-any").value.trim(); }
 const seatStr = m => Object.entries(m).filter(([, v]) => v).map(([k, v]) => `${k}=${v.replace(/\s+/g, "")}`).join("; ");
 function parseSeats(raw) {
@@ -480,7 +626,8 @@ function renderSettings() {
   times = (st.from_praha_times || "").split(/[,;\s]+/).filter(Boolean);
   buses = (st.bus_types || "").split(/[,;\n]/).map(s => s.trim()).filter(Boolean);
   for (const b of KNOWN_BUSES) if (!buses.includes(b)) buses.push(b);
-  seatsBy = {jihlava: parseSeats(st.seats_from_jihlava || st.preferred_seats), praha: parseSeats(st.seats_from_praha || st.preferred_seats)};
+  seatsBy = {left: parseSeats(st.seats_left || st.seats_from_jihlava || st.preferred_seats), both: parseSeats(st.seats_both || st.seats_from_praha || st.preferred_seats)};
+  for (const o of ["jihlava", "praha"]) $(`s-seat_side_from_${o}`).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === sideFor(o))));
   seats = seatsBy[seatDir];
   $("seat-any").value = seats["*"] || "";
   drawLists();
@@ -513,7 +660,8 @@ function collectSettings() {
     side_release_minutes: String(Math.max(25, +$("s-side_release_minutes").value || 30)),
     skip_dates: skips.join(", "),
     from_praha_times: times.join(", "), bus_types: buses.join(", "),
-    seats_from_jihlava: seatStr(seatsBy.jihlava), seats_from_praha: seatStr(seatsBy.praha),
+    seats_left: seatStr(seatsBy.left), seats_both: seatStr(seatsBy.both),
+    seat_side_from_jihlava: pressed("seat_side_from_jihlava"), seat_side_from_praha: pressed("seat_side_from_praha"),
     seat_swap: $("s-seat_swap").checked ? "on" : "off",
     seat_fallback: $("s-seat_fallback").checked ? "yes" : "no",
   };
@@ -577,7 +725,7 @@ function renderResults(res, date, origin, tariffWord) {
   box.innerHTML = `<div class="meta" style="margin-bottom:6px">${d.dow} ${d.d}. ${d.m}. · ${esc(res.data.from)} → ${esc(res.data.to)}</div>` +
     (deps.length ? deps.map(x => {
       const types = (x.seats || []).map(v => busName(v.bus_type)).join(", ");
-      const pref = (x.seats || []).map(v => { const sm = seatsBy[origin.toLowerCase()] || seats; const want = (sm[v.bus_type] || sm["*"] || "").split(",").map(Number).filter(Boolean); const hit = want.find(n => v.free.includes(n)); return hit ? `sedadlo ${hit}` : ""; }).filter(Boolean)[0];
+      const pref = (x.seats || []).map(v => { const sm = seatsBy[sideFor(origin)] || seats; const want = (sm[v.bus_type] || sm["*"] || "").split(",").map(Number).filter(Boolean); const hit = want.find(n => v.free.includes(n)); return hit ? `sedadlo ${hit}` : ""; }).filter(Boolean)[0];
       return `<div class="dep ${x.free ? "" : "sold"}"><div class="tm">${esc(x.departs)}</div>
       <div class="info"><b>${x.price != null ? Math.round(x.price) + " Kč" : "–"}</b> · příjezd ${esc(x.arrives)}<br>
       ${x.free ? `<span class="pill ok">${x.free} volných</span>` : `<span class="pill">vyprodáno</span>`}${types ? `<span class="pill">${esc(types)}</span>` : ""}${pref ? `<span class="pill ok">${esc(pref)}</span>` : ""}</div>
@@ -634,6 +782,7 @@ document.addEventListener("click", async e => {
     if (b.parentElement?.id === "seatdir") { syncSeatInputs(); b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       seatDir = b.dataset.v; seats = seatsBy[seatDir]; $("seat-any").value = seats["*"] || ""; return drawLists(); }
     if (b.parentElement?.id === "nfilter") { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return renderNotes(); }
+    if (b.parentElement?.id === "tfilter") { tFilter = b.dataset.v; localStorage.setItem("rjfilter", tFilter); return renderAll(); }
     if (b.parentElement?.classList.contains("seg")) { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
     if (b.dataset.cancel) {
       if (!(await confirmSheet("Zrušit jízdenku?", `ID ${b.dataset.cancel}. Peníze se vrátí na kredit podle storno podmínek.`, "Zrušit jízdenku"))) return;
@@ -643,6 +792,8 @@ document.addEventListener("click", async e => {
     if (b.dataset.pick) { const [date, o] = b.dataset.pick.split("|"); show("plan"); $("date").value = date;
       $("dir").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === o.toLowerCase()))); return $("search").click(); }
     if (b.dataset.buyt) { const c = JSON.parse($("results").dataset.ctx); return doBuy(c.date, c.origin, b.dataset.buyt, c.tariffWord, $("dry").checked); }
+    if (b.dataset.day) { calSel = b.dataset.day; renderCal(); if (innerWidth < 900) $("calDayTitle").scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    if (b.dataset.unskipnow) { skips = skipList().filter(d => d !== b.dataset.unskipnow); return saveSkips("Den se zase kupuje."); }
     if (b.dataset.skip) { const x = dmy(b.dataset.skip);
       if (!(await confirmSheet("Vynechat den?", `${x.dow} ${x.d}. ${x.m}. bot nic nekoupí. Můžete to vrátit v Nastavení.`, "Vynechat"))) return;
       skips = [...new Set([...skipList(), b.dataset.skip])]; return saveSkips("Den vynechán."); }
@@ -673,6 +824,8 @@ function showQr(id) {
   $("qrModal").classList.remove("hidden");
 }
 $("qrClose").onclick = () => $("qrModal").classList.add("hidden");
+$("calPrev").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() - 1, 1); renderCal(); };
+$("calNext").onclick = () => { calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + 1, 1); renderCal(); };
 $("readAll").onclick = () => markRead(state.notes.map(n => n.id));
 $("reloadNotes").onclick = () => loadNotes().catch(err => toast(esc(err.message), "bad"));
 setInterval(() => { if (cfg.token && !document.hidden) loadNotes().catch(() => {}); }, 120000);
@@ -718,7 +871,7 @@ $("saveSetup").onclick = async () => {
 $("logout").onclick = async () => { if (await confirmSheet("Odpojit?", "Token se z tohoto telefonu smaže.", "Odpojit")) { localStorage.removeItem("rjapp"); location.reload(); } };
 
 function show(view) {
-  for (const v of ["tickets", "plan", "settings", "notes"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  for (const v of ["tickets", "cal", "plan", "settings", "notes"]) $("v-" + v).classList.toggle("hidden", v !== view);
   document.querySelectorAll("nav button").forEach(b => b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   window.scrollTo(0, 0);
 }
