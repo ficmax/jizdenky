@@ -309,7 +309,7 @@ function confirmSheet(title, text, yes = "Potvrdit") {
 // ---------- rendering ----------
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dmy = s => { const d = new Date(s + "T12:00:00"); return {dow: DOW[d.getDay()], d: d.getDate(), m: d.getMonth() + 1}; };
-const isActive = t => !["CANCELLED","CANCELED","STORNO","EXPIRED"].includes(String(t.state).toUpperCase());
+const isActive = t => !["CANCELLED","CANCELED","STORNO","EXPIRED","DELETED","USED"].includes(String(t.state).toUpperCase());
 
 function renderAll() {
   const st = state.settings, L = state.ledger, today = iso(new Date());
