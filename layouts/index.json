@@ -1,0 +1,25 @@
+{
+  "bus_SETRA_prizemi+bus_SETRA_patro": [
+    "bus_SETRA_prizemi.svg",
+    "bus_SETRA_patro.svg"
+  ],
+  "bus_SETRA_prizemi_72+bus_SETRA_patro_72": [
+    "bus_SETRA_prizemi_72.svg",
+    "bus_SETRA_patro_72.svg"
+  ],
+  "bus_eco-49": [
+    "bus_eco-49.svg"
+  ],
+  "bus_eco-59": [
+    "bus_eco-59.svg"
+  ],
+  "bus_irizar-61-fr_vertical": [
+    "bus_irizar-61-fr_vertical.svg"
+  ],
+  "bus_irizar-63-fr": [
+    "bus_irizar-63-fr.svg"
+  ],
+  "bus_vertikalni_DB-59": [
+    "bus_vertikalni_DB-59.svg"
+  ]
+}

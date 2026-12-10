@@ -101,6 +101,42 @@ small.hint{display:block;color:var(--mute);font-size:12px;margin-top:4px}
  #tickets{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 12px}
 }
 body.nosetup nav{display:none}
+/* notifications */
+@media (max-width:899px){nav{grid-template-columns:repeat(4,1fr)}}
+nav button{position:relative}
+.badge{position:absolute;top:6px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--hot);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+@media (min-width:900px){.badge{position:static;margin-left:auto}}
+.note{--k:var(--mute);display:grid;grid-template-columns:4px 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden;cursor:pointer;text-align:left;width:100%;padding:0;font:inherit;color:inherit}
+.note::before{content:"";background:var(--k)}
+.note .nb{padding:10px 12px}
+.note .nh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.note .kind{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:1px 7px;border-radius:99px;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent)}
+.note .nt{font-weight:600;flex:1}
+.note .when{font-size:12px;color:var(--mute)}
+.note .nx{font-size:14px;color:var(--mute);white-space:pre-line;margin-top:4px;overflow-wrap:anywhere}
+.note:not(.open) .nx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.note.unread{border-color:color-mix(in srgb,var(--k) 55%,var(--line))}
+.note.unread .nt::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--hot);margin-left:8px;vertical-align:2px}
+.note.unread .nx{color:var(--ink)}
+.k-success{--k:var(--ok)}.k-info{--k:light-dark(#2c64c8,#7fb0ff)}.k-dry{--k:var(--mute)}
+.k-warning{--k:var(--warn)}.k-error{--k:light-dark(#c62d1f,#ff7a6b)}
+.ntools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.ntools .seg{flex:1;min-width:220px}
+/* seat picker */
+.picker{margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)}
+.decks{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.deck{flex:1 1 130px;max-width:260px;text-align:center}
+.deck .dl{font-size:12px;color:var(--mute);margin-bottom:4px}
+.deck svg{width:100%;height:auto;display:block;background:#fff;border-radius:8px}
+.deck svg [data-seatno]{cursor:pointer}
+.deck svg .rj-pick{fill:#e4572e!important;stroke:#e4572e}
+.deck svg .rj-pick-text{fill:#fff!important;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:99px;background:color-mix(in srgb,var(--hot) 14%,transparent);font-size:14px;font-weight:600}
+.chip button{min-height:28px;padding:0 8px;background:transparent;font-size:13px}
+.grid-seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.grid-seats button{min-height:40px;padding:0;font-size:14px}
+.grid-seats button[aria-pressed=true]{background:var(--hot);color:#fff;font-weight:700}
 </style>
 </head>
 <body>
@@ -170,6 +206,9 @@ body.nosetup nav{display:none}
       <small class="hint">Test = plans and reports, buys nothing. Zapnuto = really spends credit.</small>
       <label class="f" for="s-auto_time">Denně v</label>
       <select id="s-auto_time"></select>
+      <label class="f" for="s-start_date">Kupovat jízdy od data</label>
+      <input type="date" id="s-start_date">
+      <small class="hint">Days before this are skipped. Days that already have a ticket are always skipped.</small>
       <label class="f" for="s-max_days_ahead">Kolik dní dopředu</label>
       <input id="s-max_days_ahead" inputmode="numeric">
       <label class="f" for="s-max_tickets_per_run">Max. jízdenek za běh</label>
@@ -211,12 +250,23 @@ body.nosetup nav{display:none}
     <div class="actions" style="margin-bottom:24px"><button class="primary" id="saveSettings" style="flex:1">Uložit nastavení</button></div>
     <div class="actions"><button class="ghost small" id="logout">Odpojit toto zařízení</button></div>
   </div></div></section>
+  <!-- Notifications -->
+  <section id="v-notes" class="hidden">
+    <h2>Oznámení</h2>
+    <div class="ntools">
+      <div class="seg" id="nfilter"><button data-v="unread" aria-pressed="true">Nepřečtené</button><button data-v="all" aria-pressed="false">Vše</button></div>
+      <button class="ghost small" id="readAll">Označit vše jako přečtené</button>
+      <button class="ghost small" id="reloadNotes">Obnovit</button>
+    </div>
+    <div id="notes"></div>
+  </section>
 </main>
 
 <nav id="nav" class="hidden">
   <button data-view="tickets" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M9 6v12" stroke-dasharray="2 2"/></svg>Jízdenky</button>
   <button data-view="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Spoje</button>
   <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Nastavení</button>
+  <button data-view="notes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>Oznámení<span class="badge hidden" id="badge"></span></button>
 </nav>
 
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -227,11 +277,11 @@ body.nosetup nav{display:none}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DOW = ["Ne","Po","Út","St","Čt","Pá","So"];
-const KNOWN_BUSES = ["bus_eco-59","bus_eco-49","bus_SETRA_prizemi_72+bus_SETRA_patro_72","bus_SETRA_prizemi+bus_SETRA_patro","bus_vertikalni_DB-59","bus_irizar-63-fr"];
-const BUS_NAMES = {"bus_eco-59":"Eco 59","bus_eco-49":"Eco 49","bus_SETRA_prizemi_72+bus_SETRA_patro_72":"Setra patrový 72","bus_SETRA_prizemi+bus_SETRA_patro":"Setra patrový","bus_vertikalni_DB-59":"Patrový DB 59","bus_irizar-63-fr":"Irizar 63"};
+const KNOWN_BUSES = ["bus_eco-59","bus_eco-49","bus_SETRA_prizemi_72+bus_SETRA_patro_72","bus_SETRA_prizemi+bus_SETRA_patro","bus_vertikalni_DB-59","bus_irizar-63-fr","bus_irizar-61-fr_vertical"];
+const BUS_NAMES = {"bus_eco-59":"Eco 59","bus_eco-49":"Eco 49","bus_SETRA_prizemi_72+bus_SETRA_patro_72":"Setra patrový 72","bus_SETRA_prizemi+bus_SETRA_patro":"Setra patrový","bus_vertikalni_DB-59":"Patrový DB 59","bus_irizar-63-fr":"Irizar 63","bus_irizar-61-fr_vertical":"Irizar 61"};
 const busName = t => BUS_NAMES[t] || t;
 let cfg = {}; try { cfg = JSON.parse(localStorage.getItem("rjapp") || "{}"); } catch (e) {}
-let state = {settingsIssue: null, ticketsIssue: null, settingsBody: "", settings: {}, ledger: {tickets: []}};
+let state = {notesIssue: null, notes: [], settingsIssue: null, ticketsIssue: null, settingsBody: "", settings: {}, ledger: {tickets: []}};
 
 // ---------- GitHub ----------
 async function gh(path, opts = {}) {
@@ -260,7 +310,7 @@ function setSetting(body, key, value) {
 }
 
 async function load() {
-  const [si, ti] = await Promise.all([gh("/issues?labels=regiojet-settings&state=open"), gh("/issues?labels=regiojet-tickets&state=open")]);
+  const [si, ti] = await Promise.all([gh("/issues?labels=regiojet-settings&state=open"), gh("/issues?labels=regiojet-tickets&state=open"), loadNotes()]);
   if (!si.length || !ti.length) throw new Error("Bot issues not found. Run the RegioJet bot workflow once.");
   state.settingsIssue = si[0].number; state.ticketsIssue = ti[0].number;
   state.settingsBody = si[0].body || ""; state.settings = parseSettings(state.settingsBody);
@@ -274,19 +324,16 @@ async function command(text, label) {
   const busy = toast(`<span class="spin"></span>${esc(label)}… (about a minute)`, "", 0);
   try {
     const c = await gh(`/issues/${state.ticketsIssue}/comments`, {method: "POST", body: JSON.stringify({body: text})});
-    const since = c.created_at;
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 5000));
-      const list = await gh(`/issues/${state.ticketsIssue}/comments?since=${encodeURIComponent(since)}&per_page=50`);
-      for (const x of list) {
-        const m = (x.body || "").match(/<!--\s*bot:([A-Za-z0-9+/=]+)\s*-->/);
-        if (!m) continue;
-        const meta = JSON.parse(b64(m[1]));
-        if (meta.reply_to !== c.id) continue;
-        const textOnly = x.body.replace(/<!--[\s\S]*?-->/g, "").replace(/\*\*/g, "").replace(/`/g, "").trim();
-        await load().catch(() => {});
-        return {ok: meta.ok, text: textOnly, data: meta.data};
-      }
+      await loadNotes();
+      const n = state.notes.find(x => x.reply_to === c.id);
+      if (!n) continue;
+      markRead([n.id]);
+      // tidy up: the command comment is no longer needed once answered
+      gh(`/issues/comments/${c.id}`, {method: "DELETE"}).catch(() => {});
+      await load().catch(() => {});
+      return {ok: n.kind !== "warning" && n.kind !== "error", text: n.text, data: n.data};
     }
     return {ok: false, text: "No answer from the bot after 5 minutes. Check the Actions tab on GitHub."};
   } finally { busy.remove(); }
@@ -327,7 +374,7 @@ function renderAll() {
     <div class="actions"><button class="ghost small" data-cancel="${esc(t.id)}">Zrušit</button></div></div></div>`; }).join("")
     : `<div class="empty">Žádné nadcházející jízdenky.</div>`;
 
-  const owned = new Set((L.tickets || []).filter(isActive).map(t => `${t.date}|${t.origin}`));
+  const owned = new Set((L.tickets || []).filter(isActive).map(t => t.date));
   const miss = [];
   const days = Math.min(+st.max_days_ahead || 35, 35);
   for (let i = 0; i <= days; i++) {
@@ -335,7 +382,7 @@ function renderAll() {
     if (d.getDay() === 0 && st.sunday !== "off") miss.push([iso(d), "Jihlava", "Praha"]);
     if (d.getDay() === 5 && st.friday !== "off") miss.push([iso(d), "Praha", "Jihlava"]);
   }
-  const m2 = miss.filter(([d, o]) => !owned.has(`${d}|${o}`)).slice(0, 10);
+  const m2 = miss.filter(([d]) => !owned.has(d) && d >= (st.start_date || "")).slice(0, 10);
   $("missing").innerHTML = m2.length ? m2.map(([date, o, dst]) => { const d = dmy(date); return `
     <div class="missing"><div><div class="t">${d.dow} ${d.d}. ${d.m}. · ${o} → ${dst}</div>
     <div class="s">${o === "Praha" ? "časy " + esc(st.from_praha_times || "") : (st.from_jihlava_pick === "earliest" ? "nejdřívější" : "nejpozdější") + " spoj"}</div></div>
@@ -366,7 +413,7 @@ function renderSettings() {
     $("s-" + id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v.toLowerCase() === v.toLowerCase())));
   }
   $("s-auto_time").innerHTML = Array.from({length: 16}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).map(h => `<option ${h === (st.auto_time || "12:00") ? "selected" : ""}>${h}</option>`).join("");
-  for (const k of ["max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
+  for (const k of ["start_date", "max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
   $("s-sunday").checked = (st.sunday || "on") !== "off";
   $("s-friday").checked = (st.friday || "on") !== "off";
   $("s-seat_fallback").checked = !["no", "off", "false"].includes((st.seat_fallback || "yes").toLowerCase());
@@ -383,7 +430,10 @@ function drawLists() {
   $("addTime").innerHTML = Array.from({length: 18}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).filter(h => !times.includes(h)).map(h => `<option>${h}</option>`).join("");
   $("buses").innerHTML = buses.map((b, i) => `<li style="flex-wrap:wrap"><span><b>${i + 1}.</b> ${esc(busName(b))}</span>
     <button class="ghost" data-bu="${i}" aria-label="Nahoru" ${i ? "" : "disabled"}>↑</button><button class="ghost" data-bd="${i}" aria-label="Dolů" ${i < buses.length - 1 ? "" : "disabled"}>↓</button>
-    <input data-seat="${esc(b)}" value="${esc(seats[b] || "")}" placeholder="sedadla, např. 5,6" inputmode="numeric" style="flex-basis:100%;margin-top:6px;min-height:40px"></li>`).join("");
+    <div style="display:flex;gap:6px;flex-basis:100%;margin-top:6px"><input data-seat="${esc(b)}" value="${esc(seats[b] || "")}" placeholder="sedadla, např. 5,6" inputmode="numeric" style="min-height:40px;flex:1">
+    <button class="ghost small" data-layout="${esc(b)}" aria-expanded="${openPicker === b}">${openPicker === b ? "Zavřít" : "Plánek"}</button></div>
+    ${openPicker === b ? `<div class="picker" id="picker"><div class="empty"><span class="spin"></span>Načítám plánek…</div></div>` : ""}</li>`).join("");
+  if (openPicker) drawPicker(openPicker);
 }
 function collectSettings() {
   document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
@@ -393,13 +443,61 @@ function collectSettings() {
   return {
     auto_buy: pressed("auto_buy"), auto_time: $("s-auto_time").value, tariff: pressed("tariff"),
     from_jihlava_pick: pressed("from_jihlava_pick"), from_jihlava_window: $("s-from_jihlava_window").value.trim(),
-    max_days_ahead: $("s-max_days_ahead").value.trim(), max_tickets_per_run: $("s-max_tickets_per_run").value.trim(),
+    start_date: $("s-start_date").value.trim(), max_days_ahead: $("s-max_days_ahead").value.trim(), max_tickets_per_run: $("s-max_tickets_per_run").value.trim(),
     keep_credit_czk: $("s-keep_credit_czk").value.trim(), max_price_czk: $("s-max_price_czk").value.trim(),
     sunday: $("s-sunday").checked ? "on" : "off", friday: $("s-friday").checked ? "on" : "off",
     from_praha_times: times.join(", "), bus_types: buses.join(", "), preferred_seats: seatStr,
     seat_fallback: $("s-seat_fallback").checked ? "yes" : "no",
   };
 }
+
+// ---------- seat picker (bus layout pictures from RegioJet, in ./layouts) ----------
+let openPicker = null, layoutIndex = null;
+const svgCache = {};
+async function deckSvg(file, prefix) {
+  if (!svgCache[file]) svgCache[file] = fetch(`layouts/${file}`).then(r => { if (!r.ok) throw new Error("plánek nenalezen"); return r.text(); });
+  let t = await svgCache[file];
+  t = t.replace(/<\?xml[^>]*>|<!DOCTYPE[^>]*>|<!--[\s\S]*?-->/g, "");
+  // make ids unique per deck so two pictures on one page don't clash
+  return t.replace(/\bid="([^"]+)"/g, `id="${prefix}$1"`).replace(/(xlink:href|href)="#([^"]+)"/g, `$1="#${prefix}$2"`)
+          .replace(/url\(#([^)]+)\)/g, `url(#${prefix}$1)`).replace(/\swidth="[^"]*px"\s+height="[^"]*px"/, "");
+}
+const seatList = b => (seats[b] || "").split(/[,\s]+/).map(Number).filter(n => n > 0);
+async function drawPicker(b) {
+  const box = $("picker"); if (!box) return;
+  try {
+    if (!layoutIndex) layoutIndex = await fetch("layouts/index.json").then(r => r.json());
+    const files = layoutIndex[b] || b.split("+").map(x => x + ".svg");
+    const decks = await Promise.all(files.map((f, i) => deckSvg(f, `d${i}-`)));
+    box.innerHTML = `<div class="decks">${decks.map((svg, i) => `<div class="deck" data-deck="${i}"><div class="dl">${files.length > 1 ? (i ? "Horní patro" : "Přízemí") : "Plánek"}</div>${svg}</div>`).join("")}</div>
+      <div class="chips" id="chips"></div><small class="hint">Ťukněte na sedadla v pořadí, v jakém je chcete. Opětovným ťuknutím sedadlo odeberete.</small>`;
+    box.querySelectorAll("svg").forEach((svg, i) => svg.querySelectorAll(`[id^="d${i}-s"]`).forEach(g => {
+      const n = g.id.slice(`d${i}-s`.length); if (/^\d+$/.test(n)) g.dataset.seatno = n; }));
+    paintPicker(b);
+  } catch (err) { box.innerHTML = `<div class="empty">Plánek není k dispozici (${esc(err.message)}).</div>`; }
+}
+function paintPicker(b) {
+  const box = $("picker"); if (!box) return;
+  const list = seatList(b);
+  box.querySelectorAll("[data-seatno]").forEach(g => {
+    const on = list.includes(+g.dataset.seatno);
+    g.querySelectorAll("circle").forEach(c => c.classList.toggle("rj-pick", on));
+    g.querySelectorAll("text").forEach(t => t.classList.toggle("rj-pick-text", on));
+    g.setAttribute("aria-label", `sedadlo ${g.dataset.seatno}`);
+  });
+  $("chips").innerHTML = list.length ? list.map((n, i) => `<span class="chip"><small>${i + 1}.</small> ${n}<button data-unseat="${n}" aria-label="Odebrat ${n}">✕</button></span>`).join("")
+    : `<span class="empty">Zatím žádná oblíbená sedadla.</span>`;
+  const input = document.querySelector(`[data-seat="${CSS.escape(b)}"]`); if (input) input.value = list.join(",");
+}
+function toggleSeat(n) {
+  const b = openPicker; let list = seatList(b);
+  list = list.includes(n) ? list.filter(x => x !== n) : [...list, n];
+  seats[b] = list.join(","); paintPicker(b);
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-seatno]"); if (g && openPicker) toggleSeat(+g.dataset.seatno);
+});
+document.addEventListener("input", e => { if (e.target.dataset?.seat && e.target.dataset.seat === openPicker) { seats[openPicker] = e.target.value; paintPicker(openPicker); } });
 
 // ---------- plan ----------
 function segValue(id) { return $(id).querySelector("[aria-pressed=true]").dataset.v; }
@@ -429,11 +527,43 @@ async function doBuy(date, origin, time, tariffWord, dry) {
   toast(esc(r.text), r.ok ? "good" : "bad", 9000);
 }
 
+// ---------- notifications ----------
+const KIND = {success: "Hotovo", info: "Info", dry: "Test", warning: "Pozor", error: "Chyba"};
+let readSet = new Set(JSON.parse(localStorage.getItem("rjread") || "[]"));
+function markRead(ids) { ids.forEach(i => readSet.add(i)); localStorage.setItem("rjread", JSON.stringify([...readSet].slice(-400))); renderNotes(); }
+async function loadNotes() {
+  if (!state.notesIssue) { const ni = await gh("/issues?labels=regiojet-notifications&state=open");
+    if (!ni.length) { state.notes = []; renderNotes(); return; } state.notesIssue = ni[0].number; }
+  const issue = await gh(`/issues/${state.notesIssue}`);
+  const m = (issue.body || "").match(/<!--\s*notes:([A-Za-z0-9+/=]+)\s*-->/);
+  state.notes = m ? JSON.parse(b64(m[1])) : [];
+  if (!localStorage.getItem("rjread")) markRead(state.notes.map(n => n.id)); // first start: history counts as read
+  renderNotes();
+}
+function renderNotes() {
+  const unread = state.notes.filter(n => !readSet.has(n.id));
+  $("badge").textContent = unread.length > 99 ? "99+" : unread.length;
+  $("badge").classList.toggle("hidden", !unread.length);
+  const all = $("nfilter").querySelector("[aria-pressed=true]").dataset.v === "all";
+  const list = all ? state.notes : unread;
+  $("notes").innerHTML = list.length ? list.map(n => `
+    <button class="note k-${esc(n.kind)} ${readSet.has(n.id) ? "" : "unread"}" data-note="${n.id}"><div class="nb">
+      <div class="nh"><span class="kind">${esc(KIND[n.kind] || n.kind)}</span><span class="nt">${esc(n.title.replace(/^RegioJet:? ?/, ""))}</span><span class="when">${esc(fmtWhen(n.time))}</span></div>
+      <div class="nx">${esc((n.text || "").replace(/\*\*|`/g, ""))}</div></div></button>`).join("")
+    : `<div class="empty">${all ? "Zatím žádná oznámení." : "Vše přečteno."}</div>`;
+}
+function fmtWhen(t) { const d = new Date((t || "").replace(" ", "T")); if (isNaN(d)) return t || "";
+  const today = new Date(); const same = d.toDateString() === today.toDateString();
+  return same ? `dnes ${t.slice(11)}` : `${DOW[d.getDay()]} ${d.getDate()}. ${d.getMonth() + 1}. ${t.slice(11)}`; }
+
 // ---------- events ----------
 document.addEventListener("click", async e => {
   const b = e.target.closest("button"); if (!b) return;
   try {
     if (b.dataset.view) return show(b.dataset.view);
+    if (b.dataset.note) { const id = +b.dataset.note; b.classList.toggle("open"); if (!readSet.has(id)) { readSet.add(id); localStorage.setItem("rjread", JSON.stringify([...readSet].slice(-400)));
+      b.classList.remove("unread"); const u = state.notes.filter(n => !readSet.has(n.id)).length; $("badge").textContent = u; $("badge").classList.toggle("hidden", !u); } return; }
+    if (b.parentElement?.id === "nfilter") { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return renderNotes(); }
     if (b.parentElement?.classList.contains("seg")) { b.parentElement.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); return; }
     if (b.dataset.cancel) {
       if (!(await confirmSheet("Zrušit jízdenku?", `ID ${b.dataset.cancel}. Peníze se vrátí na kredit podle storno podmínek.`, "Zrušit jízdenku"))) return;
@@ -443,6 +573,9 @@ document.addEventListener("click", async e => {
     if (b.dataset.pick) { const [date, o] = b.dataset.pick.split("|"); show("plan"); $("date").value = date;
       $("dir").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === o.toLowerCase()))); return $("search").click(); }
     if (b.dataset.buyt) { const c = JSON.parse($("results").dataset.ctx); return doBuy(c.date, c.origin, b.dataset.buyt, c.tariffWord, $("dry").checked); }
+    if (b.dataset.layout) { document.querySelectorAll("[data-seat]").forEach(i => { seats[i.dataset.seat] = i.value.trim(); });
+      openPicker = openPicker === b.dataset.layout ? null : b.dataset.layout; return drawLists(); }
+    if (b.dataset.unseat) return toggleSeat(+b.dataset.unseat);
     if (b.dataset.tu) { const i = +b.dataset.tu; [times[i - 1], times[i]] = [times[i], times[i - 1]]; return drawLists(); }
     if (b.dataset.td) { const i = +b.dataset.td; [times[i + 1], times[i]] = [times[i], times[i + 1]]; return drawLists(); }
     if (b.dataset.tx) { times.splice(+b.dataset.tx, 1); return drawLists(); }
@@ -450,6 +583,10 @@ document.addEventListener("click", async e => {
       const i = +(b.dataset.bu || b.dataset.bd), j = b.dataset.bu ? i - 1 : i + 1; [buses[j], buses[i]] = [buses[i], buses[j]]; return drawLists(); }
   } catch (err) { toast(esc(err.message), "bad"); }
 });
+$("readAll").onclick = () => markRead(state.notes.map(n => n.id));
+$("reloadNotes").onclick = () => loadNotes().catch(err => toast(esc(err.message), "bad"));
+setInterval(() => { if (cfg.token && !document.hidden) loadNotes().catch(() => {}); }, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && cfg.token) loadNotes().catch(() => {}); });
 $("addTimeBtn").onclick = () => { const v = $("addTime").value; if (v) { times.push(v); drawLists(); } };
 $("search").onclick = async () => {
   const date = $("date").value; if (!date) return toast("Vyberte datum.", "bad");
@@ -483,11 +620,11 @@ $("saveSetup").onclick = async () => {
 $("logout").onclick = async () => { if (await confirmSheet("Odpojit?", "Token se z tohoto telefonu smaže.", "Odpojit")) { localStorage.removeItem("rjapp"); location.reload(); } };
 
 function show(view) {
-  for (const v of ["tickets", "plan", "settings"]) $("v-" + v).classList.toggle("hidden", v !== view);
+  for (const v of ["tickets", "plan", "settings", "notes"]) $("v-" + v).classList.toggle("hidden", v !== view);
   document.querySelectorAll("nav button").forEach(b => b.dataset.view === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
   window.scrollTo(0, 0);
 }
-function start() { $("setup").classList.add("hidden"); $("nav").classList.remove("hidden"); show("tickets"); }
+function start() { $("setup").classList.add("hidden"); $("nav").classList.remove("hidden"); show(location.hash === "#notifications" ? "notes" : "tickets"); }
 const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
 $("date").min = iso(new Date()); $("date").value = iso(tomorrow);
 if (cfg.token && cfg.repo) { start(); load().catch(err => toast(esc(err.message), "bad")); }
