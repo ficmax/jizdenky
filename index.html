@@ -241,6 +241,9 @@ nav button{position:relative}
       <label class="check"><input type="checkbox" id="s-side_seat_from_jihlava"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
       <label class="f">Který spoj</label>
       <div class="seg" id="s-from_jihlava_pick"><button data-v="latest">Nejpozdější</button><button data-v="earliest">Nejdřívější</button></div>
+      <label class="f" for="s-min_free_seats_from_jihlava">Spoj vzít jen když má aspoň tolik volných míst (čas=počet)</label>
+      <input id="s-min_free_seats_from_jihlava" placeholder="19:35=10">
+      <small class="hint">Např. 19:35=10: když má 19:35 méně než 10 volných míst, koupí se dřívější spoj.</small>
       <label class="f" for="s-from_jihlava_window">Jen v čase (např. 15:00-21:00, prázdné = celý den)</label>
       <input id="s-from_jihlava_window" placeholder="15:00-21:00">
     </div>
@@ -250,7 +253,7 @@ nav button{position:relative}
     <div class="panel">
       <label class="check"><input type="checkbox" id="s-friday"> Kupovat</label>
       <label class="check"><input type="checkbox" id="s-side_seat_from_praha"> Koupit i sedadlo vedle (zruší se před odjezdem)</label>
-      <label class="f" for="s-side_release_minutes">Sedadlo vedle zrušit minut před odjezdem (min. 25)</label>
+      <label class="f" for="s-side_release_minutes">Sedadlo vedle zrušit nejpozději minut před odjezdem (min. 25; kontrola běží každých 20 min, takže se zruší o 0–25 min dřív)</label>
       <input id="s-side_release_minutes" inputmode="numeric" placeholder="30">
       <label class="f">Časy v pořadí priority</label>
       <ul class="order" id="times"></ul>
@@ -463,7 +466,7 @@ function renderSettings() {
     $("s-" + id).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v.toLowerCase() === v.toLowerCase())));
   }
   $("s-auto_time").innerHTML = Array.from({length: 16}, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).map(h => `<option ${h === (st.auto_time || "12:00") ? "selected" : ""}>${h}</option>`).join("");
-  for (const k of ["start_date", "max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
+  for (const k of ["min_free_seats_from_jihlava", "start_date", "max_days_ahead", "max_tickets_per_run", "keep_credit_czk", "max_price_czk", "from_jihlava_window"]) $("s-" + k).value = st[k] || "";
   $("s-sunday").checked = (st.sunday || "on") !== "off";
   $("s-better_time").checked = (st.better_time || "on") !== "off";
   $("s-side_seat_from_jihlava").checked = ["on", "yes"].includes((st.side_seat_from_jihlava || "off").toLowerCase());
@@ -503,6 +506,7 @@ function collectSettings() {
     keep_credit_czk: $("s-keep_credit_czk").value.trim(), max_price_czk: $("s-max_price_czk").value.trim(),
     sunday: $("s-sunday").checked ? "on" : "off", friday: $("s-friday").checked ? "on" : "off",
     better_time: $("s-better_time").checked ? "on" : "off",
+    min_free_seats_from_jihlava: $("s-min_free_seats_from_jihlava").value.trim(),
     side_seat_from_jihlava: $("s-side_seat_from_jihlava").checked ? "on" : "off",
     side_seat_from_praha: $("s-side_seat_from_praha").checked ? "on" : "off",
     credit_warn_weeks: $("s-credit_warn_weeks").value.trim(),
